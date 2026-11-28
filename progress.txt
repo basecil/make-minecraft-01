@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 10/27 passing.
+Progress: 11/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -59,7 +59,13 @@ Progress: 10/27 passing.
   back to the world without restoring any island mass (96% before and
   after). Verified with real CDP right-click and F events.
 
-Next: [11/27] island mass state.
+- [11/27] Island mass (config.ISLAND_MASS = 100 units, game.islandMass/
+  massPercent/blocksLost, HUD mass panel): every mined block costs exactly
+  one unit, placing refunds nothing, a placed block costs another unit when
+  mined again. Verified: 100 -> 99 on one mine, no refund on place, 14 mines
+  = mass 86 with a non-increasing percent chain and the HUD at 86.
+
+Next: [12/27] shrinkIsland() / collapseEdge().
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

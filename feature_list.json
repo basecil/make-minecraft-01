@@ -108,7 +108,7 @@
       "Mining any block, including placed ones, reduces islandMass by exactly 1 and never more",
       "Mass percent never increases through normal play, and the HUD reflects it on the next frame"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "twist",
