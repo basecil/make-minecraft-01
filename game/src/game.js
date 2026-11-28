@@ -6,7 +6,7 @@ import { BLOCKS, GEM, HOLDABLE, ISLAND_MASS, PLAYER } from './config.js';
 import { buildMesh, raycast } from './mesh.js';
 import { ParticleSystem } from './particles.js';
 import { Player } from './player.js';
-import { findSpawn, generateIsland } from './world.js';
+import { findSpawn, generateIsland, shrinkIsland } from './world.js';
 
 export class Game {
   constructor({ renderer, hud = null, audio = null } = {}) {
@@ -43,7 +43,28 @@ export class Game {
     this.mined = 0;
     this.islandMassMax = ISLAND_MASS;
     this.islandMass = ISLAND_MASS;
+    this.collapsed = new Set();
+    this.collapses = 0;
     this.rebuild();
+    this.syncHud();
+  }
+
+  /**
+   * Called after every mine. Crosses at most one threshold per call, and the
+   * peel is applied to the grid straight away, so collision and the mesh both
+   * see the new edge on the next frame.
+   */
+  shrinkIsland() {
+    const result = shrinkIsland(this.island, this.massPercent, this.collapsed);
+    if (result) this.onCollapse(result);
+    return result;
+  }
+
+  onCollapse(result) {
+    this.collapses++;
+    this.lastCollapse = result;
+    this.rebuild();
+    this.notify(`RIM COLLAPSE \u2014 ${this.massPercent}% LEFT`, 2200);
     this.syncHud();
   }
 
@@ -127,6 +148,7 @@ export class Game {
     }
     this.rebuild();
     this.lastMined = { ...hit, id };
+    this.shrinkIsland();
     this.syncHud();
     return this.lastMined;
   }

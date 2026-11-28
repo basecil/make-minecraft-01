@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 11/27 passing.
+Progress: 12/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -65,7 +65,14 @@ Progress: 11/27 passing.
   mined again. Verified: 100 -> 99 on one mine, no refund on place, 14 mines
   = mass 86 with a non-increasing percent chain and the HUD at 86.
 
-Next: [12/27] shrinkIsland() / collapseEdge().
+- [12/27] shrinkIsland()/collapseEdge() (world.js schedule + capped band
+  peel, game.shrinkIsland/onCollapse called after every mine): the 88%
+  threshold fired on the 12th mine, 12 whole rim columns (36 blocks) left
+  the grid, the outline pulled in from 10.98 to 9.92 blocks, faces fell
+  1380 -> 1350, every removed cell is air for collision/mesh, and the
+  collapse is remembered (no repeats). 0 console errors.
+
+Next: [13/27] collapse feedback.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

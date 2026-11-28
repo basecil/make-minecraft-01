@@ -195,31 +195,38 @@ export function generateIsland(seed = 1) {
  * rebuild the mesh; the grid itself is already empty, so collision and meshing
  * see the loss on the next frame.
  */
-export function collapseEdge(island, bandWidth = 0.85) {
+export function collapseEdge(island, options = {}) {
+  const bandWidth = options.bandWidth ?? 0.9;
+  // A collapse is meant to be a clear bite, not half the island: cap how many
+  // blocks one event can take so a run sees many progressive bites.
+  const maxBlocks = options.maxBlocks ?? 70;
   const { sizeX, sizeZ } = island;
   const cx = island.center[0];
   const cz = island.center[1];
   let farthest = 0;
-  const columns = [];
+  const rim = [];
   for (let z = 0; z < sizeZ; z++) {
     for (let x = 0; x < sizeX; x++) {
       const present = island.groundHeight(x, z) >= 0;
       const dist = Math.hypot(x - cx, z - cz);
       if (present && dist > farthest) farthest = dist;
-      columns.push({ x, z, dist, present });
+      if (present) rim.push({ x, z, dist });
     }
   }
   if (farthest === 0) return { removed: [], columns: 0 };
 
-  // The rim is the outermost band; its width scales so an early collapse is a
-  // peel and a late one cuts deeper.
-  const cut = Math.max(0.55, bandWidth * (1 + (1 - farthest / WORLD.radius) * 0.4));
-  const limit = farthest - cut;
+  const limit = farthest - bandWidth;
+  rim.sort((a, b) => b.dist - a.dist);
   const removed = [];
   let count = 0;
 
-  for (const column of columns) {
-    if (!column.present || column.dist < limit) continue;
+  for (const column of rim) {
+    if (column.dist < limit) break;
+    let height = 0;
+    for (let y = island.sizeY - 1; y >= 0; y--) if (island.get(column.x, y, column.z) !== AIR) height++;
+    // Skip (not stop at) columns that would blow the cap, so the peel stays as
+    // even as possible around the rim.
+    if (removed.length > 0 && removed.length + height > maxBlocks) continue;
     count++;
     for (let y = island.sizeY - 1; y >= 0; y--) {
       const id = island.get(column.x, y, column.z);

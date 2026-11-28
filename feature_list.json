@@ -118,7 +118,7 @@
       "collapseEdge() removes whole rim columns and the island outline visibly shrinks inward",
       "Collapsed columns are gone from collision and mesh immediately after the collapse"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "twist",
