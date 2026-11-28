@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 5/27 passing.
+Progress: 6/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -23,7 +23,15 @@ Progress: 5/27 passing.
   41,28,36 / 160,255,255), 0 console errors, 0 external requests, and the
   render was inspected by eye.
 
-Next: [6/27] hidden-face chunk meshing.
+- [6/27] Hidden-face chunk meshing (game/src/mesh.js): buildMesh() counts
+  air-facing faces, allocates one Float32Array, emits two CCW triangles per
+  face; raycast() is a DDA voxel walk for the aim highlight. Verified in the
+  browser: 1380 visible + 8370 hidden = 9750 (= 6 x 1625 blocks), mining a
+  top-only block rebuilds to exactly +4 faces, one grid change = one rebuild,
+  0 rebuilds in 1.5 s of the live loop, warm rebuild 1.7 ms, 0.18 ms/frame of
+  loop cost, 0 console errors.
+
+Next: [7/27] first-person controller.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

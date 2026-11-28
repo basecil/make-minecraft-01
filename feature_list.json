@@ -58,7 +58,7 @@
       "Rebuild mesh after mine/place/collapse updates the visible geometry",
       "Frame rate stays smooth (no per-frame full remesh) while walking the island"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "player",

@@ -1,11 +1,11 @@
-// DWINDLE boot module: creates the renderer, generates a seeded island and
-// renders it. At this stage every block emits all six faces (no culling yet);
-// the meshing feature replaces this with a hidden-face-culled chunk mesh.
+// DWINDLE boot module (meshing stage): creates the renderer, generates a
+// seeded island and renders it through the hidden-face-culled chunk mesher.
+// The mesh is built once here; the game rebuilds it only when the grid changes.
 
 import { AIR, BLOCKS } from './config.js';
 import { createRenderer } from './renderer.js';
 import { generateIsland } from './world.js';
-import { hexToRgb } from './math.js';
+import { buildMesh, emitCube } from './mesh.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 7) || 7;
@@ -17,102 +17,92 @@ canvas.addEventListener('webglcontextlost', (event) => {
 });
 const renderer = createRenderer(canvas);
 
-const FACES = [
-  { n: [1, 0, 0], key: 'side', q: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]] },
-  { n: [-1, 0, 0], key: 'side', q: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] },
-  { n: [0, 1, 0], key: 'top', q: [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]] },
-  { n: [0, -1, 0], key: 'bottom', q: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
-  { n: [0, 0, 1], key: 'side', q: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
-  { n: [0, 0, -1], key: 'side', q: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]] },
-];
-
-const PALETTE = BLOCKS.map((b) => ({
-  top: hexToRgb(b.top ?? b.color),
-  side: hexToRgb(b.side ?? b.color),
-  bottom: hexToRgb(b.bottom ?? b.color),
-  emissive: b.emissive ?? 0,
-  solid: b.solid,
-}));
-
-function pushBlock(out, x, y, z, id) {
-  const p = PALETTE[id];
-  for (const face of FACES) {
-    const color = p[face.key];
-    for (const i of [0, 1, 2, 0, 2, 3]) {
-      const c = face.q[i];
-      out.push(
-        x + c[0], y + c[1], z + c[2],
-        face.n[0], face.n[1], face.n[2],
-        color[0], color[1], color[2], p.emissive,
-      );
-    }
-  }
-}
-
-function naiveMesh(island) {
-  const out = [];
-  const { sizeX, sizeY, sizeZ } = island;
-  for (let y = 0; y < sizeY; y++) {
-    for (let z = 0; z < sizeZ; z++) {
-      for (let x = 0; x < sizeX; x++) {
-        const id = island.get(x, y, z);
-        if (id === 0) continue;
-        pushBlock(out, x, y, z, id);
-      }
-    }
-  }
-  paletteRow(out);
-  return { vertices: new Float32Array(out) };
-}
-
-/**
- * One block of every named kind in a straight row in the sky, so the six
- * palette colours can be compared in a single render (?palette=1 frames it).
- */
-function paletteRow(out) {
-  const ids = BLOCKS.filter((b) => b.id !== AIR).map((b) => b.id);
-  ids.forEach((id, i) => pushBlock(out, 7 + i * 1.7, 24, 34, id));
-  return { count: ids.length, span: ids.length * 1.7 };
-}
-
 const island = generateIsland(seed);
-renderer.setMesh(naiveMesh(island));
-renderer.state.fogNear = 30;
-renderer.state.fogFar = 120;
+
+/** Debug-only palette row: one cube of every named kind, floating in the sky. */
+function withPaletteRow(mesh) {
+  const ids = BLOCKS.filter((b) => b.id !== AIR).map((b) => b.id);
+  const row = [];
+  ids.forEach((id, i) => emitCube(row, 7 + i * 1.7, 24, 34, id));
+  const vertices = new Float32Array(mesh.vertices.length + row.length);
+  vertices.set(mesh.vertices, 0);
+  vertices.set(row, mesh.vertices.length);
+  return { vertices, faces: mesh.faces + ids.length * 6 };
+}
 
 const paletteMode = params.get('palette') === '1';
+
+/** Time one full mesh build so the harness can prove meshing is off-frame. */
+let builds = 0;
+function rebuild() {
+  builds++;
+  const started = performance.now();
+  const mesh = paletteMode ? withPaletteRow(buildMesh(island)) : buildMesh(island);
+  const ms = performance.now() - started;
+  renderer.setMesh(mesh);
+  window.__dwindle.builds = builds;
+  window.__dwindle.mesh = { faces: mesh.faces, vertices: mesh.vertices.length / 10, buildMs: ms };
+  return mesh;
+}
+
 const eye = paletteMode ? [12.0, 25.2, 40.6] : [13.5, 31, 47.5];
 const look = paletteMode ? [0, 0.02] : [0.04, -0.29];
 let time = 0;
 let last = performance.now();
+let frames = 0;
+let fpsAt = performance.now();
+let fps = 0;
+let cpuTotal = 0;
+let cpuFrames = 0;
 
 function draw(now) {
+  const started = performance.now();
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   time += dt;
+  frames++;
   renderer.setCamera(eye, look[0], look[1]);
   renderer.frame(time);
   renderer.clear();
   renderer.drawSky();
   renderer.drawWorld();
+  cpuTotal += performance.now() - started;
+  cpuFrames++;
+  if (now - fpsAt > 500) {
+    fps = (frames * 1000) / (now - fpsAt);
+    window.__dwindle.fps = fps;
+    // Average JS+submit time per frame: what the game loop itself costs. GPU
+    // raster time is not in here, which is the honest way to judge a scene
+    // this small under software WebGL.
+    window.__dwindle.frameMs = cpuTotal / Math.max(cpuFrames, 1);
+    frames = 0;
+    cpuTotal = 0;
+    cpuFrames = 0;
+    fpsAt = now;
+  }
   requestAnimationFrame(draw);
 }
-requestAnimationFrame(draw);
 
-// A machine-checkable statement of the palette: ids, names and the exact
-// per-face colours the mesher feeds the shader.
+// A machine-checkable statement of the render state: the palette table, the
+// mesh cost, the projection helper the harness aims with, and live fps.
 window.__dwindle = {
   island,
   seed,
   renderer,
+  rebuild,
+  fps: 0,
+  frameMs: 0,
+  builds: 0,
+  mesh: null,
   project: (p) => renderer.project(p),
   paletteCenters: BLOCKS.filter((b) => b.id !== AIR).map((b, i) => [7 + i * 1.7 + 0.5, 24.5, 34.6]),
-  blocks: BLOCKS.filter((b) => b.id !== AIR).map((b, i) => ({
+  blocks: BLOCKS.filter((b) => b.id !== AIR).map((b) => ({
     id: b.id,
     name: b.name,
     color: b.color,
-    faces: [PALETTE[b.id].top, PALETTE[b.id].side, PALETTE[b.id].bottom].map(
-      (c) => c.map((v) => Math.round(v * 255)).join(','),
-    ),
+    faces: [b.top ?? b.color, b.side ?? b.color, b.bottom ?? b.color],
   })),
 };
+
+rebuild();
+requestAnimationFrame(draw);
