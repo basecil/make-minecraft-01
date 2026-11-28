@@ -258,7 +258,7 @@
       "Two consecutive runs produce byte-identical dossier.json",
       "Each run finishes within 10 seconds"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "delivery",

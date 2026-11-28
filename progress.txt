@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 26/27 passing.
+Progress: 27/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -168,7 +168,13 @@ Progress: 26/27 passing.
   and within 1280/480. The capture forces a render + gl.finish before the
   shot, which avoids a SwiftShader capture race (green frames).
 
-Next: [26/27] main.ts hand-in.
+- [26/27] Hand-in program (main.ts): clears only the game/ and screenshots/
+  it owns, copies both under out/, and writes dossier.json with buildDossier
+  and the gate caps. Verified twice: 531,122 bytes, same sha256
+  4bb155a4..., byte-identical, 0.38 s and 0.38 s per run (limit 10 s).
+  out/ holds only dossier.json, game/index.html and the four screenshots.
+
+Next: [27/27] kit local checks + README.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

@@ -11,7 +11,7 @@
 //
 // In the grader, MAKEFUN_OUTPUT_DIR is absent and /output is used.
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -19,7 +19,13 @@ import { buildDossier } from './vendor/makefun-game.ts';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+const started = performance.now();
 mkdirSync(outputDir, { recursive: true });
+// Only the two directories this program owns are cleared, so a rebuild never
+// leaves a stale module or a screenshot that was deleted from the repository.
+for (const name of ['game', 'screenshots']) {
+  rmSync(join(outputDir, name), { recursive: true, force: true });
+}
 cpSync(join(root, 'game'), join(outputDir, 'game'), { recursive: true });
 
 const shotsDir = join(root, 'screenshots');
@@ -39,4 +45,5 @@ const dossier = buildDossier(outputDir, {
 });
 
 writeFileSync(join(outputDir, 'dossier.json'), dossier);
-console.log(`dossier.json: ${dossier.length} bytes -> ${outputDir}`);
+const elapsed = performance.now() - started;
+console.log(`dossier.json: ${dossier.length} bytes -> ${outputDir} in ${elapsed.toFixed(0)} ms`);
