@@ -18,7 +18,7 @@
       "No http://, https:// or protocol-relative URL appears in any reachable game/ source",
       "Game opens from a plain static server with network disabled and renders without console errors"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "render",

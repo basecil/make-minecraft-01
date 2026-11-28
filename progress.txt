@@ -3,6 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
+Next: [3/27] custom WebGL voxel renderer bootstrap.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/
@@ -12,8 +13,9 @@ Done
   Verified: served from 8080, headless Chromium render, 0 console errors,
   no http/https/protocol-relative reference in game/.
 
-In progress
-- Offline static shell verification.
+- [2/27] Offline static shell: index.html loads one relative ES module and a
+data: favicon; grep finds no scheme/authority reference anywhere in game/;
+headless Chromium loads it with 0 console errors and 0 exceptions.
 
 Decisions so far
 - Rendering: custom WebGL voxel renderer, no third-party library.
