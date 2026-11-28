@@ -396,8 +396,10 @@ export class Game {
       cx, floorY + 1.1, cz, 0.07, 0.22, 0.3, 1.3 * pulse,
     ]);
     this.renderer.drawGlow(pool);
-    // Once the player breaks through, the gem itself lights the pocket.
-    if (this.depthToGem() < 6) {
+    // Once the player breaks through, the gem itself lights the pocket. A
+    // staged screenshot can force the close halo on (forceGemGlow) so the cover
+    // shows the core's light even from a distance.
+    if (this.depthToGem() < 6 || this.forceGemGlow) {
       // Keep the close halo a cyan tint rather than an additive white flare.
       this.renderer.drawGlow(new Float32Array([
         cx, g.y + 0.6, cz, 0.10, 0.60, 0.70, 0.85 * pulse,

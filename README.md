@@ -80,9 +80,9 @@ restart, title screen, HUD, controls, sound and screenshots. A feature flips to
 
 ## Repository notes
 
-- Homepage for the GitHub repo: <https://make.fun/c/make-minecraft-01> (the bounty page).
+- Homepage for the GitHub repo: <https://make.fun/bounty/make-minecraft-01> (the bounty page).
 - Topic: `makefun`.
 - The build is MIT licensed and original: its own name, palette, world, code,
-  sounds and screenshots. It copies no Minecraft assets or names.
+  sounds and screenshots. It copies no assets or names from other games.
 - Build-step free and network-free: everything the page loads lives under `game/`
   or is a `data:` URI.

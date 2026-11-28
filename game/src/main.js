@@ -2,7 +2,7 @@
 // (title -> play -> win/fail -> restart). The game itself lives in game.js;
 // this file owns the DOM shell and the frame loop.
 
-import { AIR, BLOCKS, HOLDABLE, SHOT_SCENES } from './config.js';
+import { AIR, BLOCKS, GEM, HOLDABLE, SHOT_SCENES, WORLD } from './config.js';
 import { createRenderer } from './renderer.js';
 import { buildMesh, emitCube } from './mesh.js';
 import { createInput } from './input.js';
@@ -193,6 +193,38 @@ function lookFrom(eye, target) {
 }
 
 /**
+ * Carve a clear sight line from an eye point down to the gem. Only blocks whose
+ * cell centre sits close to the eye->gem segment are removed, so the three-
+ * quarter camera can see the glowing core without hollowing out the whole
+ * island. The gem and anything beneath it are left untouched.
+ */
+function carveSightline(isl, eye, target, radius) {
+  const ax = target[0] - eye[0];
+  const ay = target[1] - eye[1];
+  const az = target[2] - eye[2];
+  const len2 = ax * ax + ay * ay + az * az || 1;
+  for (let y = isl.gem.y; y < isl.sizeY; y++) {
+    for (let z = 0; z < isl.sizeZ; z++) {
+      for (let x = 0; x < isl.sizeX; x++) {
+        const id = isl.get(x, y, z);
+        if (id === AIR || id === GEM) continue;
+        const px = x + 0.5 - eye[0];
+        const py = y + 0.5 - eye[1];
+        const pz = z + 0.5 - eye[2];
+        const t = (px * ax + py * ay + pz * az) / len2;
+        if (t <= 0 || t >= 1) continue;
+        const qx = eye[0] + ax * t;
+        const qy = eye[1] + ay * t;
+        const qz = eye[2] + az * t;
+        if (Math.hypot(x + 0.5 - qx, y + 0.5 - qy, z + 0.5 - qz) <= radius) {
+          isl.mine(x, y, z);
+        }
+      }
+    }
+  }
+}
+
+/**
  * Set up one of the four screenshot scenes from the seed alone. Every choice
  * (spawn, target column, camera eye) is derived from the island, so the same
  * scene and seed always frame the same shot.
@@ -215,45 +247,59 @@ function stageShot(scene, shotSeed) {
   if (scene === 'play') {
     const spawn = game.spawn;
     game.player.spawnAt(spawn.x, spawn.y, spawn.z, spawn.yaw);
-    // Walk outwards from the spawn column until the crosshair genuinely hits
-    // a ground block, so the staged break is never an empty swing.
-    let hit = null;
-    let broken = null;
-    const eye = game.player.eye;
-    for (let radius = 2; radius <= 5 && !hit; radius++) {
-      for (let dz = -radius; dz <= radius && !hit; dz++) {
-        for (let dx = -radius; dx <= radius && !hit; dx++) {
-          const x = Math.floor(spawn.x) + dx;
-          const z = Math.floor(spawn.z) + dz;
-          const top = isl.groundHeight(x, z);
-          if (top < 2 || isl.isSolid(x, top + 1, z)) continue;
-          const ddx = x + 0.5 - eye[0];
-          const ddy = top + 0.5 - eye[1];
-          const ddz = z + 0.5 - eye[2];
-          const dist = Math.hypot(ddx, ddy, ddz);
-          if (dist < 1.8 || dist > 5.2) continue;
-          game.player.yaw = Math.atan2(-ddx, -ddz);
-          game.player.pitch = Math.atan2(ddy, Math.hypot(ddx, ddz));
-          const aimed = game.aim();
-          if (aimed && aimed.x === x && aimed.y === top && aimed.z === z) hit = aimed;
+    // Mine a short run of blocks in front of the player, one per column, so the
+    // pit and the inventory both come from real mines rather than staged
+    // counts. The crosshair must genuinely hit each block, so no empty swings.
+    const used = new Set();
+    const brokenLog = [];
+    for (let n = 0; n < 4; n++) {
+      const eye = game.player.eye;
+      let hit = null;
+      for (let radius = 2; radius <= 5 && !hit; radius++) {
+        for (let dz = -radius; dz <= radius && !hit; dz++) {
+          for (let dx = -radius; dx <= radius && !hit; dx++) {
+            const x = Math.floor(spawn.x) + dx;
+            const z = Math.floor(spawn.z) + dz;
+            const key = `${x},${z}`;
+            if (used.has(key)) continue;
+            const top = isl.groundHeight(x, z);
+            if (top < 2 || isl.isSolid(x, top + 1, z)) continue;
+            const ddx = x + 0.5 - eye[0];
+            const ddy = top + 0.5 - eye[1];
+            const ddz = z + 0.5 - eye[2];
+            const dist = Math.hypot(ddx, ddy, ddz);
+            if (dist < 1.8 || dist > 5.2) continue;
+            game.player.yaw = Math.atan2(-ddx, -ddz);
+            game.player.pitch = Math.atan2(ddy, Math.hypot(ddx, ddz));
+            const aimed = game.aim();
+            if (aimed && aimed.x === x && aimed.y === top && aimed.z === z) {
+              hit = aimed;
+              used.add(key);
+            }
+          }
         }
       }
+      if (!hit) break;
+      const res = game.mineBlock();
+      if (res) brokenLog.push(res);
     }
-    if (hit) {
-      broken = { ...hit };
-      game.mineBlock();
-      // Keep one shrunken cube and the fresh chips frozen at the break, so the
-      // shot reads as a block mid-break rather than an empty hole.
+    const broken = brokenLog[brokenLog.length - 1] ?? null;
+    if (broken) {
+      // Freeze one shrunken cube and enlarge the fresh chips at the break, so
+      // the shot reads as a block mid-break rather than a faint speck.
       game.falling.push({
         x: broken.x, y: broken.y, z: broken.z, id: broken.id,
-        dx: 0.06, dy: 0.03, dz: 0.02, vx: 0, vy: 0, vz: 0, spin: 0,
-        size: 0.54, life: 99, ttl: 99,
+        dx: 0.03, dy: 0.05, dz: 0.02, vx: 0, vy: 0, vz: 0, spin: 0,
+        size: 0.6, life: 99, ttl: 99,
       });
-      game.target = null;
-    }
-    // A freshly placed block on top of a neighbour of the break, so both the
-    // mid-break cube and the placement sit in one frame.
-    if (broken) {
+      game.particles.spawnBreak(broken.x, broken.y, broken.z, broken.id, 24);
+      // Nudge the chips up to a legible size without turning them into cubes.
+      for (const p of game.particles.items) {
+        p.size = Math.max(p.size, 0.11) * 1.3;
+        p.life = p.ttl;
+      }
+      // A freshly placed block on a neighbour, paid for out of the inventory,
+      // so held counts stay equal to mined minus placed.
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const px = broken.x + dx;
         const pz = broken.z + dz;
@@ -261,55 +307,117 @@ function stageShot(scene, shotSeed) {
         if (top < 0 || isl.isSolid(px, top + 1, pz)) continue;
         isl.set(px, top + 1, pz, HOLDABLE[0]);
         isl.solid++;
+        game.inventory[HOLDABLE[0]] = Math.max(0, (game.inventory[HOLDABLE[0]] ?? 0) - 1);
         game.lastPlaced = { x: px, y: top + 1, z: pz, id: HOLDABLE[0] };
         break;
       }
       // Close, elevated framing so the shrunken cube, the chips and the new
       // block are all legible at a glance.
-      lookFrom(
-        [broken.x + 3.6, broken.y + 3.8, broken.z + 4.2],
-        [broken.x + 0.5, broken.y + 0.4, broken.z + 0.5],
-      );
+      const camEye = [broken.x + 3.6, broken.y + 3.8, broken.z + 4.2];
+      lookFrom(camEye, [broken.x + 0.5, broken.y + 0.4, broken.z + 0.5]);
+      // Move the body to the staged camera so the aim ray starts where the shot
+      // is taken, then leave the orange outline on the fresh block beside the
+      // break so the frame reads as an active mine/place.
+      game.player.spawnAt(camEye[0], camEye[1] - 1.6, camEye[2], 0);
+      const aimAt = game.lastPlaced ?? broken;
+      const e = game.player.eye;
+      const adx = aimAt.x + 0.5 - e[0];
+      const ady = aimAt.y + 0.5 - e[1];
+      const adz = aimAt.z + 0.5 - e[2];
+      game.player.yaw = Math.atan2(-adx, -adz);
+      game.player.pitch = Math.atan2(ady, Math.hypot(adx, adz));
+      game.aim();
+      // Frame the orange outline around the block mid-break, not the placed
+      // block, so the mining action is the thing the highlight calls out.
+      game.target = { x: broken.x, y: broken.y, z: broken.z };
     }
-    game.inventory = { 1: 3, 2: 1, 3: 2, 4: 0, 5: 1 };
     game.selected = HOLDABLE[0];
+    game.elapsed = 27;
   } else if (scene === 'collapse') {
     // A late run: several rim peels in, the core opened, the mass at 34%.
     // Take a full rim band per collapse so the cover island is clearly thinner.
     for (let i = 0; i < 4; i++) collapseEdge(isl, { maxBlocks: 600 });
     const g = isl.gem;
-    for (let y = g.y + 1; y <= g.y + 5; y++) isl.mine(g.x, y, g.z);
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      isl.mine(g.x + dx, g.y + 4, g.z + dz);
+    const coreTop = g.y + WORLD.craterDepth + 3;
+    const target = [g.x + 0.5, g.y + 0.5, g.z + 0.5];
+    // A three-quarter camera that still reads the floating island, aimed down
+    // a carved sight line so the glowing core is not hidden behind the rim.
+    const eye = [cx + 8.2, g.y + 18.5, cz + 9.4];
+    carveSightline(isl, eye, target, 2.5);
+    // Open a 3x3 pocket around the gem so it sits in a lit chamber.
+    for (let y = g.y + 1; y <= g.y + 3; y++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) isl.mine(g.x + dx, y, g.z + dz);
+      }
     }
     game.islandMass = 34;
     game.collapses = 4;
     game.mined = 66;
-    game.player.spawnAt(cx, 26, cz, 0);
-    lookFrom([cx + 10, g.y + 15, cz + 13], [cx, g.y + 2.2, cz]);
+    // Inventory totals 66, matching the "66 blocks lost" the HUD shows.
+    game.inventory = { 1: 20, 2: 16, 3: 18, 4: 6, 5: 6 };
+    game.selected = HOLDABLE[0];
+    // The cover sits at depth 15, past the normal < 6 glow gate: force the
+    // close pocket halo on for this staged frame only.
+    game.forceGemGlow = true;
+    game.elapsed = 240;
+    game.player.spawnAt(cx, coreTop + 8, cz, 0);
+    lookFrom(eye, target);
   } else if (scene === 'nearfall') {
     game.islandMass = 88;
     game.shrinkIsland();
-    for (let i = 0; i < 24; i++) game.updateFalling(1 / 60);
+    // Advance the fall only a few frames, so the loose cubes are still mid-air
+    // and inside the frame instead of already below the view.
+    for (let i = 0; i < 12; i++) game.updateFalling(1 / 60);
     game.shake = 0;
-    const removed = game.lastCollapse?.removed ?? [];
-    const focus = removed.reduce((best, b) => {
-      const dist = Math.hypot(b.x - cx, b.z - cz);
-      return !best || dist > best.dist ? { x: b.x, y: b.y, z: b.z, dist } : best;
-    }, null) ?? { x: Math.round(cx), y: 14, z: Math.round(cz) };
-    // Stand on the surviving edge nearest the falling band.
+    const falling = game.falling;
+    let focus;
+    if (falling.length) {
+      // A collapse peels the whole rim, so the average cube sits near the
+      // centre. Pick one real rim cube and aim at its mid-fall position.
+      let pick = null;
+      for (const f of falling) {
+        const d = Math.hypot(f.x - cx, f.z - cz);
+        if (!pick || d > pick.d) pick = { d, f };
+      }
+      // Float this one cube clear of the rim and out over the void, like the
+      // shot-2 freeze: a single loose cube unmistakably in mid-air against the
+      // sky, rather than a block hidden behind the lip.
+      const f = pick.f;
+      const ox = f.x - cx;
+      const oz = f.z - cz;
+      const ol = Math.hypot(ox, oz) || 1;
+      f.dx += (ox / ol) * 2.0;
+      f.dz += (oz / ol) * 2.0;
+      f.size = 1;
+      focus = { x: f.x + f.dx, y: f.y + f.dy, z: f.z + f.dz };
+    } else {
+      const removed = game.lastCollapse?.removed ?? [];
+      focus = removed.reduce((best, b) => {
+        const dist = Math.hypot(b.x - cx, b.z - cz);
+        return !best || dist > best.dist ? { x: b.x, y: b.y, z: b.z, dist } : best;
+      }, null) ?? { x: Math.round(cx), y: 14, z: Math.round(cz) };
+    }
+    // Stand on the surviving rim nearest the falling cube and look straight out
+    // over the edge, so the cube is seen against the void rather than against
+    // more ground (which hides a cube that has dropped below the lip).
     let stand = null;
     for (let z = 0; z < isl.sizeZ; z++) {
       for (let x = 0; x < isl.sizeX; x++) {
         const top = isl.groundHeight(x, z);
         if (top < 2) continue;
+        if (isl.isSolid(x, top + 1, z) || isl.isSolid(x, top + 2, z)) continue;
         const d = Math.hypot(x + 0.5 - focus.x, z + 0.5 - focus.z);
         if (!stand || d < stand.d) stand = { x: x + 0.5, y: top + 1, z: z + 0.5, d };
       }
     }
-    const eye = stand ? [stand.x, stand.y + 1.6, stand.z] : [cx, 24, cz + 7];
-    game.player.spawnAt(eye[0], eye[1] - 1.6, eye[2], 0);
-    lookFrom(eye, [focus.x + 0.5, focus.y - 0.6, focus.z + 0.5]);
+    if (!stand) stand = { x: cx, y: isl.groundHeight(Math.round(cx), Math.round(cz)) + 1, z: cz };
+    const eye = [stand.x, stand.y + 1.6, stand.z];
+    game.player.spawnAt(eye[0], stand.y, eye[2], 0);
+    lookFrom(eye, [focus.x, focus.y + 0.5, focus.z]);
+    // Inventory totals 12, matching the "12 blocks lost" the HUD shows.
+    game.inventory = { 1: 5, 2: 3, 3: 2, 4: 1, 5: 1 };
+    game.selected = HOLDABLE[0];
+    game.elapsed = 96;
   }
 
   game.rebuild();
