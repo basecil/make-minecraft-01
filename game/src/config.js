@@ -38,8 +38,10 @@ export const WORLD = {
   /** Distance from the centre where the island ends. */
   radius: 12.6,
   /** Depth of the central funnel that exposes the heart-gem. */
-  craterDepth: 6,
-  craterRadius: 2.9,
+  craterDepth: 5,
+  craterRadius: 3.5,
+  /** Radius of the shaft at its floor, as a fraction of craterRadius. */
+  craterFloor: 0.46,
 };
 
 /**

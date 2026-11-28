@@ -6,7 +6,7 @@ import { BLOCKS, GEM, HOLDABLE, ISLAND_MASS, PLAYER } from './config.js';
 import { buildMesh, cubeMeshFor, raycast } from './mesh.js';
 import { ParticleSystem } from './particles.js';
 import { Player } from './player.js';
-import { findSpawn, generateIsland, shrinkIsland } from './world.js';
+import { depthToGem, findSpawn, generateIsland, shrinkIsland } from './world.js';
 
 const EMPTY_MESH = { vertices: new Float32Array(0) };
 
@@ -130,9 +130,15 @@ export class Game {
       massPercent: this.massPercent,
       blocksLost: this.blocksLost,
       collapses: this.collapses ?? 0,
+      depth: this.depthToGem(),
       inventory: this.inventory,
       selected: this.selected,
     });
+  }
+
+  /** Blocks from the player's eye to the heart-gem, rounded. */
+  depthToGem() {
+    return Math.max(0, Math.round(depthToGem(this.island, this.player.eye)));
   }
 
   /** Choose a block kind to place (1..5 on the keyboard, wheel cycles). */
@@ -257,15 +263,18 @@ export class Game {
 
   render(time) {
     const r = this.renderer;
-    let eye = this.player.eye;
-    let yaw = this.player.yaw;
+    // Staged scenes (and the screenshot harness) can park a free camera; the
+    // live game always follows the player.
+    const cam = this.cameraOverride;
+    let eye = cam ? cam.eye : this.player.eye;
+    let yaw = cam ? cam.yaw : this.player.yaw;
     if (this.shake > 0) {
       // A short kick when the rim gives way: enough to feel, not to disorient.
       const s = this.shake * this.shake;
       eye = [eye[0] + Math.sin(time * 61) * 0.09 * s, eye[1] + Math.sin(time * 47) * 0.11 * s, eye[2]];
       yaw += Math.sin(time * 53) * 0.012 * s;
     }
-    r.setCamera(eye, yaw, this.player.pitch);
+    r.setCamera(eye, yaw, cam ? cam.pitch : this.player.pitch);
     r.frame(time);
     r.clear();
     r.drawSky();
@@ -281,6 +290,34 @@ export class Game {
     if (this.target) r.drawHighlight([this.target.x, this.target.y, this.target.z], [1.0, 0.66, 0.36]);
     const particles = this.particles.buffer;
     r.drawParticles(particles.data, particles.count);
+    this.drawGemGlow(time);
+  }
+
+  /**
+   * The heart-gem's light: a pulsing additive halo sitting in the open throat
+   * above the gem, so from the rim you see cyan light climbing out of the core.
+   */
+  drawGemGlow(time) {
+    if (!this.gemIntact()) return;
+    const g = this.island.gem;
+    const cx = g.x + 0.5;
+    const cz = g.z + 0.5;
+    const pulse = 0.86 + 0.14 * Math.sin(time * 2.4);
+    // The throat floor glows where the core is buried: a pool of light with a
+    // little haze rising off it, kept inside the funnel so it reads as light
+    // in a hole rather than a beacon floating over the island.
+    const floorY = g.y + 3.5;
+    const pool = new Float32Array([
+      cx, floorY + 0.5, cz, 0.13, 0.42, 0.52, 1.7 * pulse,
+      cx, floorY + 1.1, cz, 0.07, 0.22, 0.3, 1.3 * pulse,
+    ]);
+    this.renderer.drawGlow(pool);
+    // Once the player breaks through, the gem itself lights the pocket.
+    if (this.depthToGem() < 6) {
+      this.renderer.drawGlow(new Float32Array([
+        cx, g.y + 0.6, cz, 0.5, 1.0, 1.0, 1.1 * pulse,
+      ]));
+    }
   }
 
   blockName(id) {

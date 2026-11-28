@@ -138,7 +138,7 @@
       "Depth readout decreases as the player digs toward the gem",
       "The gem is visibly glowing/lit from a distance"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "goal",

@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 13/27 passing.
+Progress: 14/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -80,7 +80,15 @@ Progress: 13/27 passing.
   increased, 0 leftover entities after ~4 s, shake decayed to 0, no ghost
   draws afterwards.
 
-Next: [14/27] heart-gem and depth readout.
+- [14/27] Heart-gem (world.js gem placement 7 layers under the throat,
+  game.depthToGem + drawGemGlow with an additive light pool, HUD depth
+  stat): gem sits at the centre in basalt, its light pools in the throat and
+  is visible from the rim, and the depth readout ticks down as you dig
+  (9 -> 8 in the check). Also fixed a real renderer bug: the glow buffer had
+  no VAO of its own, so glow draws were uploading to the particle buffer.
+  Gem colour/bloom still needs polish (exposed gem blows out to white).
+
+Next: [15/27] win condition.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

@@ -73,7 +73,7 @@ export class Island {
  */
 export function generateIsland(seed = 1) {
   const seed32 = seed >>> 0;
-  const { sizeX, sizeY, sizeZ, surfaceY, radius, craterDepth, craterRadius } = WORLD;
+  const { sizeX, sizeY, sizeZ, surfaceY, radius, craterDepth, craterRadius, craterFloor } = WORLD;
   const island = new Island(seed32, sizeX, sizeY, sizeZ);
   const shapeSeed = (seed32 ^ 0x9e3779b9) >>> 0;
   const rng = createRng(seed32 ^ 0x51ed270b);
@@ -144,22 +144,28 @@ export function generateIsland(seed = 1) {
     }
   }
 
-  // Carve the funnel: wide at the surface, narrow at the gem.
-  for (let depth = 0; depth < craterDepth; depth++) {
-    const rAt = craterRadius * (1 - depth / (craterDepth + 0.5));
+  // Carve the funnel: a wide mouth narrowing to an open pocket at the floor,
+  // so the gem can be seen (and reached) from the rim rather than buried in a
+  // one-block crack.
+  for (let depth = 0; depth <= craterDepth; depth++) {
+    const t = depth / craterDepth;
+    const rAt = craterRadius * (1 - (1 - craterFloor) * t);
     const y = centerTop - depth;
     for (let z = 0; z < sizeZ; z++) {
       for (let x = 0; x < sizeX; x++) {
         if (Math.hypot(x - cx, z - cz) > rAt) continue;
         const top = topAt[z * sizeX + x];
         if (top < 0) continue;
-        for (let yy = Math.min(top, y); yy >= y; yy--) island.set(x, yy, z, AIR);
+        // Start at the column's own surface so a raised lip cannot survive the
+        // carve as a stray tower in the mouth of the funnel.
+        for (let yy = Math.max(top, y); yy >= y; yy--) island.set(x, yy, z, AIR);
       }
     }
   }
 
-  // The heart-gem at the bottom of the throat, set in a basalt socket.
-  const gemY = centerTop - craterDepth;
+  // The heart-gem sits under the throat floor, sealed in a few layers of core
+  // rock: you can see its light from the rim, but you have to dig for it.
+  const gemY = centerTop - craterDepth - 3;
   island.gem = { x: ci, y: gemY, z: cj };
   island.set(ci, gemY, cj, GEM);
   for (let dz = -1; dz <= 1; dz++) {

@@ -260,9 +260,23 @@ export function createRenderer(canvas) {
 
   const pointVao = gl.createVertexArray();
   const pointBuffer = gl.createBuffer();
-  const glowBuffer = gl.createBuffer();
   gl.bindVertexArray(pointVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, pointBuffer);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+  gl.bindVertexArray(null);
+
+  // A VAO keeps its own attribute -> buffer bindings, so the glow needs its
+  // own array object; sharing the particle one would upload into the wrong
+  // buffer and draw nothing.
+  const glowVao = gl.createVertexArray();
+  const glowBuffer = gl.createBuffer();
+  gl.bindVertexArray(glowVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glowBuffer);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
   gl.enableVertexAttribArray(1);
@@ -419,10 +433,11 @@ export function createRenderer(canvas) {
    * Soft additive halo for the heart-gem: a few stacked points down the line of
    * sight to the gem, drawn without depth so it reads as light, not geometry.
    */
-  function drawGlow(points) {
+  function drawGlow(points, depthTest = true) {
     if (!points || points.length === 0) return;
     state.drawn.glow++;
-    gl.disable(gl.DEPTH_TEST);
+    if (depthTest) gl.enable(gl.DEPTH_TEST);
+    else gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.BLEND);
@@ -430,7 +445,7 @@ export function createRenderer(canvas) {
     gl.bindBuffer(gl.ARRAY_BUFFER, glowBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, points, gl.DYNAMIC_DRAW);
     gl.useProgram(point.prog);
-    gl.bindVertexArray(pointVao);
+    gl.bindVertexArray(glowVao);
     const u = point.uniforms;
     gl.uniformMatrix4fv(u.uViewProj, false, viewProj);
     gl.uniform1f(u.uPixels, state.height / (2 * Math.tan(state.fov / 2)));
