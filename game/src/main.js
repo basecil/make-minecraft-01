@@ -7,6 +7,7 @@ import { createRenderer } from './renderer.js';
 import { buildMesh, emitCube } from './mesh.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
+import { createAudio } from './audio.js';
 import { Game } from './game.js';
 
 const params = new URLSearchParams(location.search);
@@ -22,7 +23,8 @@ canvas.addEventListener('webglcontextlost', (event) => {
 
 const renderer = createRenderer(canvas);
 const hud = createHud();
-const game = new Game({ renderer, hud, seed });
+const audio = createAudio();
+const game = new Game({ renderer, hud, audio, seed });
 
 /** Overlay flow. Every state has a visible way forward, so no dead ends. */
 const ui = {
@@ -99,17 +101,20 @@ game.onEnd = (info) => {
 };
 
 function startRun() {
+  audio.unlock();
   game.start();
   ui.show('play');
   input.requestLock();
 }
 
 function resume() {
+  audio.unlock();
   if (game.resume()) ui.show('play');
   input.requestLock();
 }
 
 function restart() {
+  audio.unlock();
   game.restart();
   ui.show('play');
   input.requestLock();
@@ -124,6 +129,7 @@ function abandon() {
 }
 
 function toggleMute() {
+  audio.unlock();
   const muted = game.audio ? game.audio.toggle() : false;
   const label = muted ? 'SOUND OFF' : 'SOUND ON';
   byId('mute-btn').textContent = label;
@@ -229,6 +235,7 @@ function draw(now) {
 window.__dwindle = {
   game,
   hud,
+  audio,
   ui,
   startRun,
   restart,

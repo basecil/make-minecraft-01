@@ -65,6 +65,10 @@ export class Game {
   end(kind, reason) {
     if (this.state !== 'play') return null;
     this.state = kind;
+    if (this.audio) {
+      if (kind === 'win') this.audio.win();
+      else this.audio.fail();
+    }
     this.endInfo = {
       kind,
       reason,
@@ -127,6 +131,7 @@ export class Game {
 
   onCollapse(result) {
     this.collapses++;
+    this.audio?.collapse();
     this.lastCollapse = result;
     this.spawnFallingBlocks(result.removed);
     this.shake = 1;
@@ -252,8 +257,10 @@ export class Game {
     const id = this.island.mine(hit.x, hit.y, hit.z);
     if (id === 0) return null;
     this.particles.spawnBreak(hit.x, hit.y, hit.z, id);
+    this.audio?.mine();
     if (id === GEM) {
       // The goal: taking the heart-gem out of the core ends the run in a win.
+      this.audio?.gem();
       this.inventory[id] = (this.inventory[id] ?? 0) + 1;
       this.lastMined = { ...hit, id };
       this.rebuild();
@@ -307,6 +314,7 @@ export class Game {
     this.rebuild();
     this.particles.spawnBreak(x + 0.5, y + 0.5, z + 0.5, kind, 5);
     this.lastPlaced = { x, y, z, id: kind };
+    this.audio?.place();
     this.syncHud();
     return this.lastPlaced;
   }

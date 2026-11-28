@@ -218,7 +218,7 @@
       "Win and fail produce distinct cues",
       "Audio starts only after a user gesture and a mute toggle works"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "art",

@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 22/27 passing.
+Progress: 23/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -137,7 +137,14 @@ Progress: 22/27 passing.
   real CDP Esc and mouse events: solid and inventory unchanged, 0 errors,
   0 external requests. check-pause.mjs.
 
-Next: [22/27] procedural audio.
+- [22/27] Procedural audio (audio.js + game/main wiring): own WebAudio
+  synthesis, no samples. Mine hiss/thud, place pluck, collapse rumble, gem
+  chime, win arpeggio and fail slide; the context is created only on the
+  first gesture. Verified: uninitialized before Play, running after a real
+  click, all six cues logged, muted cues suppressed and the button label
+  flips. 0 console errors, 0 external requests. check-audio.mjs.
+
+Next: [23/27] art direction polish.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/
