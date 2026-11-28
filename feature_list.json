@@ -168,7 +168,7 @@
       "Fail screen states the island was consumed",
       "Restart is reachable within one click"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "flow",

@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 16/27 passing.
+Progress: 17/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -99,7 +99,11 @@ Progress: 16/27 passing.
   generated a different island (solid 1564 -> 1529) with the player back at
   y=20. 0 console errors.
 
-Next: [17/27] depletion fail.
+- [17/27] Depletion fail (game.mineBlock zero-mass check): with one unit
+  left, the next mine took mass to 0 and ended the run as THE ISLAND IS
+  GONE with 0% on the card; one click restarted at 100%. 0 console errors.
+
+Next: [18/27] run flow and restart.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/
