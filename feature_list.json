@@ -198,7 +198,7 @@
       "Depth to heart-gem, inventory counts and score are readable at a glance",
       "HUD updates immediately after a mine or collapse"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "input",
