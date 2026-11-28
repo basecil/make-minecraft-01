@@ -1,0 +1,34 @@
+DWINDLE — build progress
+=========================
+
+Status: initializer session only. No gameplay code written yet.
+
+Done
+- Kit anchor (`makefun init --license MIT --keypair ...`) in this repo.
+- feature_list.json: 27 checkable features, fundamentals first
+  (foundation -> render/world -> player/interaction -> twist -> goal/fail ->
+  flow/HUD/input/audio/art -> media -> delivery).
+- README.md skeleton (badges, twist, controls, layout, checklist pointer).
+- RUNNING.md: serve, hand-in, kit check, screenshot capture, submission notes.
+
+Decisions
+- Rendering: custom WebGL voxel renderer, no third-party library. Keeps
+  game/ tiny, 100% offline and fully authored (no vendored lines).
+- Screenshot staging via `?shot=title|play|collapse|nearfall&seed=N` +
+  `window.__shotReady`, same idea as the kit starter but staged for the
+  shrinking-island twist.
+- Named functions the outline must show: `shrinkIsland()`, `mineBlock()`,
+  `collapseEdge()`.
+
+Open questions for the first builder
+- Collapse cadence: how many collapsed columns per threshold? Tune so the cover
+  screenshot reads as "already shrunk" without the run being unwinnable.
+- Mass vs. total block count: mass = blocks mined, but collapse removes blocks too;
+  keep `islandMass` as a pure mined counter so the HUD never lies.
+- Score formula: favour gem depth reached + blocks left at win; show nothing fancy.
+
+Next session
+- Start at the top of feature_list.json (foundation -> offline shell ->
+  renderer -> island generation), one feature per commit, verify each with the
+  kit check / a real Chrome render before flipping passes.
+- Remaining: 27 passes:false.

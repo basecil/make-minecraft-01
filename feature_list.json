@@ -1,0 +1,273 @@
+[
+  {
+    "category": "foundation",
+    "description": "Repository skeleton: game/ static shell, main.ts, serve.ts and vendor/makefun-game.ts copied byte-identically from the kit.",
+    "steps": [
+      "game/index.html exists as a regular file under 1 MiB",
+      "main.ts exists at repo root and imports buildDossier from ./vendor/makefun-game.ts",
+      "vendor/makefun-game.ts sha256 matches the kit's starter/vendor copy",
+      "serve.ts serves game/ on http://localhost:8080"
+    ],
+    "passes": false
+  },
+  {
+    "category": "foundation",
+    "description": "Offline static shell: game/index.html plus ES modules load with zero network references and no external paths.",
+    "steps": [
+      "Every script/link/import in index.html is a relative path inside game/ or a data: URI",
+      "No http://, https:// or protocol-relative URL appears in any reachable game/ source",
+      "Game opens from a plain static server with network disabled and renders without console errors"
+    ],
+    "passes": false
+  },
+  {
+    "category": "render",
+    "description": "Custom WebGL voxel renderer bootstrap: canvas, perspective camera, resize handling, clear/background pass.",
+    "steps": [
+      "game/src/renderer.js creates a WebGL context and a depth-tested perspective camera",
+      "Canvas fills the window and keeps a correct aspect ratio after a resize",
+      "A debug scene renders visible geometry with no WebGL errors"
+    ],
+    "passes": false
+  },
+  {
+    "category": "world",
+    "description": "Floating island world generation: deterministic seeded ~28x28 island with layered grass/turf, soil, stone and a core band.",
+    "steps": [
+      "generateIsland(seed) returns a voxel grid of roughly 28x28 columns with several vertical layers",
+      "Same seed produces the same grid, different seed produces a different shape",
+      "Top layer reads as turf, middle as soil, deeper as stone, with a distinct core band"
+    ],
+    "passes": false
+  },
+  {
+    "category": "world",
+    "description": "Block palette: six named block kinds with distinct colors (turf, soil, stone, ember, basalt, heart-gem core).",
+    "steps": [
+      "BLOCKS table defines at least 6 kinds, each with a name and a color",
+      "Each kind renders in a visually distinct color in game",
+      "The heart-gem core is a separate kind from ordinary blocks"
+    ],
+    "passes": false
+  },
+  {
+    "category": "render",
+    "description": "Chunk meshing with hidden-face culling so the island renders as solid voxel geometry at a playable frame rate.",
+    "steps": [
+      "Only faces adjacent to air are emitted into the vertex buffer",
+      "Rebuild mesh after mine/place/collapse updates the visible geometry",
+      "Frame rate stays smooth (no per-frame full remesh) while walking the island"
+    ],
+    "passes": false
+  },
+  {
+    "category": "player",
+    "description": "First-person controller: WASD movement, mouse look with pointer lock, gravity, Space jump and AABB collision against blocks.",
+    "steps": [
+      "WASD moves relative to look direction and Space jumps",
+      "Mouse look rotates the camera under pointer lock",
+      "Player stands on blocks, cannot walk through them, and falls under gravity off the edge"
+    ],
+    "passes": false
+  },
+  {
+    "category": "interaction",
+    "description": "mineBlock(): click raycasts to the aimed block, highlights it, removes it and spawns break particles.",
+    "steps": [
+      "Aimed block shows a highlight outline before any click",
+      "Left click removes the aimed block and the mesh updates",
+      "Break particles or a short flash confirm the block was mined"
+    ],
+    "passes": false
+  },
+  {
+    "category": "interaction",
+    "description": "Inventory: mined blocks are collected and shown as per-kind counts.",
+    "steps": [
+      "Mining a block increments that block kind's count in the inventory",
+      "Inventory display lists each held kind with its count",
+      "Placing a block decrements the matching count"
+    ],
+    "passes": false
+  },
+  {
+    "category": "interaction",
+    "description": "Place block with right click or F, only from owned inventory, and placing never restores island mass.",
+    "steps": [
+      "Right click or F places the selected block on the aimed face",
+      "Placement is refused when the selected kind's count is 0",
+      "Island mass does not increase after placing"
+    ],
+    "passes": false
+  },
+  {
+    "category": "twist",
+    "description": "Island mass state: total mass starts fixed and every mined block permanently subtracts 1, with a percentage reading.",
+    "steps": [
+      "State tracks islandMass and islandMassMax and exposes a mass percent (mined / max, floored)",
+      "Mining any block, including placed ones, reduces islandMass by exactly 1 and never more",
+      "Mass percent never increases through normal play, and the HUD reflects it on the next frame"
+    ],
+    "passes": false
+  },
+  {
+    "category": "twist",
+    "description": "shrinkIsland() / collapseEdge(): crossing mass thresholds collapses rim columns, permanently cutting the island's edge.",
+    "steps": [
+      "shrinkIsland() runs after each mineBlock() and checks mass against a threshold schedule",
+      "collapseEdge() removes whole rim columns and the island outline visibly shrinks inward",
+      "Collapsed columns are gone from collision and mesh immediately after the collapse"
+    ],
+    "passes": false
+  },
+  {
+    "category": "twist",
+    "description": "Collapse feedback: rim blocks tumble off into the void so the loss of the island is visible, not instant.",
+    "steps": [
+      "Collapsing blocks are animated falling downward past the island",
+      "A short camera or HUD cue signals that the island just shrank",
+      "The fall animation ends and its entities are cleaned up"
+    ],
+    "passes": false
+  },
+  {
+    "category": "goal",
+    "description": "Heart-gem at the island core: a glowing core block with a live 'depth to heart-gem' readout.",
+    "steps": [
+      "generateIsland places the heart-gem core at the island's center, several layers down",
+      "Depth readout decreases as the player digs toward the gem",
+      "The gem is visibly glowing/lit from a distance"
+    ],
+    "passes": false
+  },
+  {
+    "category": "goal",
+    "description": "Win condition: mining the heart-gem ends the run with a success screen showing score and time and a restart button.",
+    "steps": [
+      "Mining the heart-gem block triggers the win state",
+      "Win screen shows the DWINDLE name, final score and elapsed time",
+      "Restart button starts a fresh run"
+    ],
+    "passes": false
+  },
+  {
+    "category": "fail",
+    "description": "Fall fail state: dropping into the void below the island ends the run.",
+    "steps": [
+      "Falling past a kill height triggers the fail state",
+      "Fail screen explains the fall and offers restart",
+      "Restart from the fail screen produces a newly generated island"
+    ],
+    "passes": false
+  },
+  {
+    "category": "fail",
+    "description": "Depletion fail state: island mass reaching 0 ends the run before the gem can be reached.",
+    "steps": [
+      "Mining down to 0 mass triggers the fail state instead of hanging",
+      "Fail screen states the island was consumed",
+      "Restart is reachable within one click"
+    ],
+    "passes": false
+  },
+  {
+    "category": "flow",
+    "description": "Run flow and restart: title -> play -> win/fail -> restart loop with no dead ends.",
+    "steps": [
+      "A full loop can be played start to finish and restarted repeatedly",
+      "No state leaves the player unable to act without a visible button",
+      "Score, mass, inventory and world reset on restart"
+    ],
+    "passes": false
+  },
+  {
+    "category": "flow",
+    "description": "Title screen: DWINDLE name, one-line twist explanation, short controls summary and a Play button.",
+    "steps": [
+      "Title screen shows DWINDLE and the shrinking-island premise",
+      "Controls are listed: WASD, mouse, click mine, right click/F place, Space jump",
+      "Play button starts a run and hides the title screen"
+    ],
+    "passes": false
+  },
+  {
+    "category": "hud",
+    "description": "HUD: large always-visible 'Island mass %' plus depth-to-gem, inventory and score.",
+    "steps": [
+      "Island mass percentage is the most prominent HUD element and always visible in play",
+      "Depth to heart-gem, inventory counts and score are readable at a glance",
+      "HUD updates immediately after a mine or collapse"
+    ],
+    "passes": false
+  },
+  {
+    "category": "input",
+    "description": "Complete input map with pause: Esc releases pointer lock and pauses, click resumes, nothing is swallowed.",
+    "steps": [
+      "Esc shows a paused overlay and releases the mouse",
+      "Clicking the paused overlay resumes play",
+      "Mine/place are ignored while paused"
+    ],
+    "passes": false
+  },
+  {
+    "category": "audio",
+    "description": "Own procedural WebAudio sound: mine, place, collapse rumble, gem pickup, win and fail cues, toggleable mute.",
+    "steps": [
+      "Mining, placing and a collapse each produce a distinct sound",
+      "Win and fail produce distinct cues",
+      "Audio starts only after a user gesture and a mute toggle works"
+    ],
+    "passes": false
+  },
+  {
+    "category": "art",
+    "description": "Chosen art direction: dusk/ember island palette, sky gradient and fog, glowing cyan heart-gem, simple emissive lighting.",
+    "steps": [
+      "Sky/background uses a deliberate dusk gradient, not a flat color",
+      "Island blocks use a warm dusk/ember palette distinct from any existing game",
+      "The heart-gem reads as glowing cyan from a distance"
+    ],
+    "passes": false
+  },
+  {
+    "category": "media",
+    "description": "Screenshot staging harness: ?shot=<scene>&seed=N sets up a scene and window.__shotReady for deterministic captures.",
+    "steps": [
+      "Query params stage title, play, collapse and nearfall scenes",
+      "window.__shotReady becomes true once the scene has rendered and one animation frame has passed",
+      "The same scene and seed render the same framing on repeat runs"
+    ],
+    "passes": false
+  },
+  {
+    "category": "media",
+    "description": "Four real in-browser screenshots in screenshots/: cover (shrunk island + mass HUD + gem), mine and place, title, edge collapse.",
+    "steps": [
+      "4 PNG/JPEG files named 1-cover, 2-mineplace, 3-title, 4-collapse, each <=256 KiB, long side <=1280, short side >=480",
+      "First by name shows a visibly shrunk island with the mass HUD and the glowing gem",
+      "Each screenshot is an unedited render of the game running in Chrome"
+    ],
+    "passes": false
+  },
+  {
+    "category": "delivery",
+    "description": "main.ts hand-in: copies game/ and screenshots/ to the output dir and writes dossier.json via buildDossier.",
+    "steps": [
+      "mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts writes out/game, out/screenshots and out/dossier.json",
+      "Two consecutive runs produce byte-identical dossier.json",
+      "Each run finishes within 10 seconds"
+    ],
+    "passes": false
+  },
+  {
+    "category": "delivery",
+    "description": "Kit local checks and README: game limits, references and license pass; README documents build, run, verify and screenshot capture.",
+    "steps": [
+      "node cli/makefun.mjs check --repo <dir> --commit <sha> passes every row except pre-bundle transcripts",
+      "game/ has no symlinks, is under 993 entries and 48 MiB, index.html under 1 MiB",
+      "README covers controls, run instructions, screenshot capture, the three make.fun badges and the GitHub About notes (homepage = bounty URL, topic makefun)"
+    ],
+    "passes": false
+  }
+]
