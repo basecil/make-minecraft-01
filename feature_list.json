@@ -128,7 +128,7 @@
       "A short camera or HUD cue signals that the island just shrank",
       "The fall animation ends and its entities are cleaned up"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "goal",

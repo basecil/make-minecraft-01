@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 12/27 passing.
+Progress: 13/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -72,7 +72,15 @@ Progress: 12/27 passing.
   1380 -> 1350, every removed cell is air for collision/mesh, and the
   collapse is remembered (no repeats). 0 console errors.
 
-Next: [13/27] collapse feedback.
+- [13/27] Collapse feedback (game.spawnFallingBlocks/updateFalling,
+  mesh.cubeMeshFor + renderer ghost pass, camera shake): the 36 blocks a
+  collapse takes become loose cubes that fall, shrink and dust out, drawn in
+  their own pass; a decaying camera kick and the HUD toast signal the shrink.
+  Verified: 36/36 cubes dropped and shrank after 0.5 s, ghost draws
+  increased, 0 leftover entities after ~4 s, shake decayed to 0, no ghost
+  draws afterwards.
+
+Next: [14/27] heart-gem and depth readout.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

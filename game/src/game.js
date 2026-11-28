@@ -3,10 +3,12 @@
 // placeBlock() puts one back. Everything the HUD shows is derived here.
 
 import { BLOCKS, GEM, HOLDABLE, ISLAND_MASS, PLAYER } from './config.js';
-import { buildMesh, raycast } from './mesh.js';
+import { buildMesh, cubeMeshFor, raycast } from './mesh.js';
 import { ParticleSystem } from './particles.js';
 import { Player } from './player.js';
 import { findSpawn, generateIsland, shrinkIsland } from './world.js';
+
+const EMPTY_MESH = { vertices: new Float32Array(0) };
 
 export class Game {
   constructor({ renderer, hud = null, audio = null } = {}) {
@@ -45,6 +47,8 @@ export class Game {
     this.islandMass = ISLAND_MASS;
     this.collapsed = new Set();
     this.collapses = 0;
+    this.falling = [];
+    this.shake = 0;
     this.rebuild();
     this.syncHud();
   }
@@ -63,9 +67,51 @@ export class Game {
   onCollapse(result) {
     this.collapses++;
     this.lastCollapse = result;
+    this.spawnFallingBlocks(result.removed);
+    this.shake = 1;
     this.rebuild();
     this.notify(`RIM COLLAPSE \u2014 ${this.massPercent}% LEFT`, 2200);
     this.syncHud();
+  }
+
+  /**
+   * The blocks the rim just lost become loose cubes that tumble past the
+   * island instead of blinking out, so the shrink is felt as well as read. The
+   * batch is capped: a collapse can take a lot of blocks.
+   */
+  spawnFallingBlocks(removed, limit = 72) {
+    const step = Math.max(1, Math.ceil(removed.length / limit));
+    for (let i = 0; i < removed.length; i += step) {
+      const b = removed[i];
+      const jitter = (n) => (((b.x * 73 + b.y * 131 + b.z * 17 + n) % 11) / 11 - 0.5);
+      this.falling.push({
+        x: b.x, y: b.y, z: b.z, id: b.id,
+        dx: 0, dy: 0, dz: 0,
+        vx: jitter(1) * 1.9,
+        vy: -0.6 - Math.abs(jitter(2)) * 1.6,
+        vz: jitter(3) * 1.9,
+        spin: jitter(4),
+        size: 1,
+        life: 2.8,
+        ttl: 2.8,
+      });
+    }
+  }
+
+  updateFalling(dt) {
+    if (this.falling.length === 0) return;
+    let write = 0;
+    for (const f of this.falling) {
+      f.vy -= 15 * dt;
+      f.dx += f.vx * dt;
+      f.dy += f.vy * dt;
+      f.dz += f.vz * dt;
+      f.life -= dt;
+      f.size = Math.max(0.18, f.life / f.ttl);
+      if (f.life > 0 && f.y + f.dy > -18) this.falling[write++] = f;
+      else this.particles.spawnDust(f.x + f.dx, f.y + f.dy, f.z + f.dz, 1);
+    }
+    this.falling.length = write;
   }
 
   /** Percent of the island still standing, floored. Never goes up. */
@@ -203,17 +249,35 @@ export class Game {
       forward: 0, strafe: 0, jump: false, ...cmd,
     });
     this.particles.update(dt);
+    this.updateFalling(dt);
+    this.shake = Math.max(0, this.shake - dt * 1.5);
     this.aim();
     this.syncHud();
   }
 
   render(time) {
     const r = this.renderer;
-    r.setCamera(this.player.eye, this.player.yaw, this.player.pitch);
+    let eye = this.player.eye;
+    let yaw = this.player.yaw;
+    if (this.shake > 0) {
+      // A short kick when the rim gives way: enough to feel, not to disorient.
+      const s = this.shake * this.shake;
+      eye = [eye[0] + Math.sin(time * 61) * 0.09 * s, eye[1] + Math.sin(time * 47) * 0.11 * s, eye[2]];
+      yaw += Math.sin(time * 53) * 0.012 * s;
+    }
+    r.setCamera(eye, yaw, this.player.pitch);
     r.frame(time);
     r.clear();
     r.drawSky();
     r.drawWorld();
+    if (this.falling.length > 0) {
+      r.setGhostMesh(cubeMeshFor(this.falling));
+      r.drawGhost();
+      this.ghostWasDrawn = true;
+    } else if (this.ghostWasDrawn) {
+      r.setGhostMesh(EMPTY_MESH);
+      this.ghostWasDrawn = false;
+    }
     if (this.target) r.drawHighlight([this.target.x, this.target.y, this.target.z], [1.0, 0.66, 0.36]);
     const particles = this.particles.buffer;
     r.drawParticles(particles.data, particles.count);

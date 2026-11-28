@@ -41,13 +41,15 @@ export const PALETTE = BLOCKS.map((b) => ({
 export function emitCube(out, x, y, z, id, size = 1) {
   const p = PALETTE[id];
   if (!p) return;
-  const half = (size - 1) / 2;
+  // `size` shrinks the cube around the block's centre, so a breaking block
+  // collapses in place instead of sliding towards its corner.
+  const shift = (1 - size) / 2;
   for (const face of FACES) {
     const color = p[face.key];
     for (const i of [0, 1, 2, 0, 2, 3]) {
       const c = face.q[i];
       out.push(
-        x + half + c[0] * size, y + half + c[1] * size, z + half + c[2] * size,
+        x + shift + c[0] * size, y + shift + c[1] * size, z + shift + c[2] * size,
         face.n[0], face.n[1], face.n[2],
         color[0], color[1], color[2], p.emissive,
       );
@@ -120,6 +122,18 @@ export function buildCubeMesh(cubes) {
   const out = [];
   for (const cube of cubes) emitCube(out, cube.x, cube.y, cube.z, cube.id, cube.size ?? 1);
   return { vertices: new Float32Array(out), cubes: cubes.length };
+}
+
+/** Shrink a batch of loose cubes for the collapsing-rim animation. */
+export function cubeMeshFor(falling) {
+  const cubes = falling.map((f) => ({
+    x: f.x + f.dx,
+    y: f.y + f.dy,
+    z: f.z + f.dz,
+    id: f.id,
+    size: f.size,
+  }));
+  return buildCubeMesh(cubes);
 }
 
 /**
