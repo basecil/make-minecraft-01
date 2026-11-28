@@ -238,7 +238,7 @@
       "window.__shotReady becomes true once the scene has rendered and one animation frame has passed",
       "The same scene and seed render the same framing on repeat runs"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "media",

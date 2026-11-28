@@ -2,17 +2,23 @@
 // (title -> play -> win/fail -> restart). The game itself lives in game.js;
 // this file owns the DOM shell and the frame loop.
 
-import { AIR, BLOCKS, HOLDABLE } from './config.js';
+import { AIR, BLOCKS, HOLDABLE, SHOT_SCENES } from './config.js';
 import { createRenderer } from './renderer.js';
 import { buildMesh, emitCube } from './mesh.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createAudio } from './audio.js';
 import { Game } from './game.js';
+import { collapseEdge } from './world.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 7) || 7;
 const paletteMode = params.get('palette') === '1';
+// Screenshot staging: ?shot=<scene>&seed=N freezes a deterministic frame and
+// flips window.__shotReady after it has rendered twice.
+const shotParam = params.get('shot');
+const shotMode = SHOT_SCENES.includes(shotParam);
+const SHOT_TIME = 2.2;
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId('game');
@@ -174,6 +180,134 @@ if (paletteMode) {
 
 ui.show(paletteMode ? 'none' : 'title');
 
+/** Aim a fixed camera at a world point (used by the staged scenes). */
+function lookFrom(eye, target) {
+  const dx = target[0] - eye[0];
+  const dy = target[1] - eye[1];
+  const dz = target[2] - eye[2];
+  game.cameraOverride = {
+    eye,
+    yaw: Math.atan2(-dx, -dz),
+    pitch: Math.atan2(dy, Math.hypot(dx, dz)),
+  };
+}
+
+/**
+ * Set up one of the four screenshot scenes from the seed alone. Every choice
+ * (spawn, target column, camera eye) is derived from the island, so the same
+ * scene and seed always frame the same shot.
+ */
+function stageShot(scene, shotSeed) {
+  game.newRun(shotSeed, 'play');
+  const isl = game.island;
+  const cx = isl.center[0] + 0.5;
+  const cz = isl.center[1] + 0.5;
+
+  if (scene === 'title') {
+    game.state = 'title';
+    ui.show('title');
+    return;
+  }
+
+  game.start();
+  ui.show('play');
+
+  if (scene === 'play') {
+    const spawn = game.spawn;
+    game.player.spawnAt(spawn.x, spawn.y, spawn.z, spawn.yaw);
+    // Walk outwards from the spawn column until the crosshair genuinely hits
+    // a ground block, so the staged break is never an empty swing.
+    let hit = null;
+    const eye = game.player.eye;
+    for (let radius = 2; radius <= 5 && !hit; radius++) {
+      for (let dz = -radius; dz <= radius && !hit; dz++) {
+        for (let dx = -radius; dx <= radius && !hit; dx++) {
+          const x = Math.floor(spawn.x) + dx;
+          const z = Math.floor(spawn.z) + dz;
+          const top = isl.groundHeight(x, z);
+          if (top < 2 || isl.isSolid(x, top + 1, z)) continue;
+          const ddx = x + 0.5 - eye[0];
+          const ddy = top + 0.5 - eye[1];
+          const ddz = z + 0.5 - eye[2];
+          const dist = Math.hypot(ddx, ddy, ddz);
+          if (dist < 1.8 || dist > 5.2) continue;
+          game.player.yaw = Math.atan2(-ddx, -ddz);
+          game.player.pitch = Math.atan2(ddy, Math.hypot(ddx, ddz));
+          const aimed = game.aim();
+          if (aimed && aimed.x === x && aimed.y === top && aimed.z === z) hit = aimed;
+        }
+      }
+    }
+    if (hit) {
+      const broken = { ...hit };
+      game.mineBlock();
+      // Keep one shrunken cube and the fresh chips frozen at the break, so the
+      // shot reads as a block mid-break rather than an empty hole.
+      game.falling.push({
+        x: broken.x, y: broken.y, z: broken.z, id: broken.id,
+        dx: 0.06, dy: 0.03, dz: 0.02, vx: 0, vy: 0, vz: 0, spin: 0,
+        size: 0.54, life: 99, ttl: 99,
+      });
+      game.target = null;
+    }
+    // A freshly placed block in front of the player, at ground level.
+    const fwd = game.player.forward;
+    const px = Math.floor(game.player.pos[0] + fwd[0] * 3.2);
+    const pz = Math.floor(game.player.pos[2] + fwd[2] * 3.2);
+    const top = isl.groundHeight(px, pz);
+    if (top >= 0 && !isl.isSolid(px, top + 1, pz)) {
+      isl.set(px, top + 1, pz, HOLDABLE[0]);
+      isl.solid++;
+      game.lastPlaced = { x: px, y: top + 1, z: pz, id: HOLDABLE[0] };
+    }
+    game.inventory = { 1: 3, 2: 1, 3: 2, 4: 0, 5: 1 };
+    game.selected = HOLDABLE[0];
+  } else if (scene === 'collapse') {
+    // A late run: several rim peels in, the core opened, the mass at 34%.
+    // Take a full rim band per collapse so the cover island is clearly thinner.
+    for (let i = 0; i < 4; i++) collapseEdge(isl, { maxBlocks: 600 });
+    const g = isl.gem;
+    for (let y = g.y + 1; y <= g.y + 5; y++) isl.mine(g.x, y, g.z);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      isl.mine(g.x + dx, g.y + 4, g.z + dz);
+    }
+    game.islandMass = 34;
+    game.collapses = 4;
+    game.mined = 66;
+    game.player.spawnAt(cx, 26, cz, 0);
+    lookFrom([cx + 10, g.y + 15, cz + 13], [cx, g.y + 2.2, cz]);
+  } else if (scene === 'nearfall') {
+    game.islandMass = 88;
+    game.shrinkIsland();
+    for (let i = 0; i < 24; i++) game.updateFalling(1 / 60);
+    game.shake = 0;
+    const removed = game.lastCollapse?.removed ?? [];
+    const focus = removed.reduce((best, b) => {
+      const dist = Math.hypot(b.x - cx, b.z - cz);
+      return !best || dist > best.dist ? { x: b.x, y: b.y, z: b.z, dist } : best;
+    }, null) ?? { x: Math.round(cx), y: 14, z: Math.round(cz) };
+    // Stand on the surviving edge nearest the falling band.
+    let stand = null;
+    for (let z = 0; z < isl.sizeZ; z++) {
+      for (let x = 0; x < isl.sizeX; x++) {
+        const top = isl.groundHeight(x, z);
+        if (top < 2) continue;
+        const d = Math.hypot(x + 0.5 - focus.x, z + 0.5 - focus.z);
+        if (!stand || d < stand.d) stand = { x: x + 0.5, y: top + 1, z: z + 0.5, d };
+      }
+    }
+    const eye = stand ? [stand.x, stand.y + 1.6, stand.z] : [cx, 24, cz + 7];
+    game.player.spawnAt(eye[0], eye[1] - 1.6, eye[2], 0);
+    lookFrom(eye, [focus.x + 0.5, focus.y - 0.6, focus.z + 0.5]);
+  }
+
+  game.rebuild();
+  game.syncHud();
+}
+
+if (shotMode) stageShot(shotParam, seed);
+window.__shot = { mode: shotMode, scene: shotParam, seed };
+
 const paletteEye = [12.0, 25.2, 40.6];
 let time = 0;
 let last = performance.now();
@@ -182,6 +316,7 @@ let fpsAt = performance.now();
 let fps = 0;
 let cpuTotal = 0;
 let cpuFrames = 0;
+let shotFrames = 0;
 
 function draw(now) {
   const started = performance.now();
@@ -189,32 +324,37 @@ function draw(now) {
   last = now;
   time += dt;
 
-  const [dx, dy] = input.takeLook();
-  if ((dx || dy) && game.state === 'play') game.player.look(dx, dy);
-  if (game.state === 'play') game.update(dt, input.command());
-  else game.update(0, {});
+  // A staged shot is frozen: no look, no physics, no clock, and a fixed render
+  // time, so two runs of the same scene and seed produce the same framing.
+  const renderTime = shotMode ? SHOT_TIME : time;
+  if (!shotMode) {
+    const [dx, dy] = input.takeLook();
+    if ((dx || dy) && game.state === 'play') game.player.look(dx, dy);
+    if (game.state === 'play') game.update(dt, input.command());
+    else game.update(0, {});
+  }
 
   if (paletteMode) {
     renderer.setCamera(paletteEye, 0, 0.02);
-    renderer.frame(time);
+    renderer.frame(renderTime);
     renderer.clear();
     renderer.drawSky();
     renderer.drawWorld();
   } else if (game.state === 'title') {
     // A slow orbit behind the title card, so the island is the backdrop.
     const g = game.island.gem;
-    const angle = time * 0.08 + 0.6;
+    const angle = renderTime * 0.08 + 0.6;
     const eye = [g.x + 26 * Math.cos(angle), g.y + 16, g.z + 26 * Math.sin(angle)];
     const yaw = Math.atan2(-(g.x + 0.5 - eye[0]), -(g.z + 0.5 - eye[2]));
     const pitch = Math.atan2(g.y + 2 - eye[1], Math.hypot(g.x + 0.5 - eye[0], g.z + 0.5 - eye[2]));
     renderer.setCamera(eye, yaw, pitch);
-    renderer.frame(time);
+    renderer.frame(renderTime);
     renderer.clear();
     renderer.drawSky();
     renderer.drawWorld();
-    game.drawGemGlow(time);
+    game.drawGemGlow(renderTime);
   } else {
-    game.render(time);
+    game.render(renderTime);
   }
 
   frames++;
@@ -228,6 +368,11 @@ function draw(now) {
     cpuTotal = 0;
     cpuFrames = 0;
     fpsAt = now;
+  }
+  if (shotMode) {
+    shotFrames++;
+    // Two rendered frames is the contract: scene on screen, then ready.
+    if (shotFrames >= 2) window.__shotReady = true;
   }
   requestAnimationFrame(draw);
 }

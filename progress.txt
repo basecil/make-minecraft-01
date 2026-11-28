@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 24/27 passing.
+Progress: 25/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -151,7 +151,16 @@ Progress: 24/27 passing.
   with 0 washed-out pixels. 0 console errors, 0 external requests. Inspected
   the render and check-art.mjs.
 
-Next: [24/27] screenshot staging harness.
+- [24/27] Screenshot staging (main.js stageShot, ?shot=&seed=, frozen sim):
+  title/play/collapse/nearfall scenes from the seed alone. Play freezes a
+  mid-break cube and chips plus a fresh placement; cover sits at 34% mass
+  after four full-band peels with the core opened; nearfall drops 36 rim
+  cubes and looks over the edge. Verified: __shotReady after two frames, the
+  sim stays frozen, every scene renders byte-identical across reloads and a
+  different seed frames a different island. 0 errors, 0 external requests.
+  check-shots.mjs.
+
+Next: [25/27] final screenshots.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/
