@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 21/27 passing.
+Progress: 22/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -130,7 +130,14 @@ Progress: 21/27 passing.
   real mine and a real 88% rim collapse; the low-mass warning fires at 24%.
   0 console errors, 0 external requests. check-hud.mjs.
 
-Next: [21/27] input map with pause.
+- [21/27] Pause input map (main.js pause/lock guards + overlay click): Esc
+  pauses, releases pointer lock and keeps the HUD readable; a click anywhere
+  on the paused backdrop (or the Resume button) returns to play; F and canvas
+  presses do not mine, place or steal the click while paused. Verified with
+  real CDP Esc and mouse events: solid and inventory unchanged, 0 errors,
+  0 external requests. check-pause.mjs.
+
+Next: [22/27] procedural audio.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

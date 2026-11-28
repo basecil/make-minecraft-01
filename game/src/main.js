@@ -60,7 +60,11 @@ const ui = {
 };
 
 const input = createInput(canvas, {
-  lock: () => input.requestLock(),
+  // Only capture the mouse when a run is actually being played: a press on
+  // the paused/title backdrop must not steal the click from the overlay.
+  lock: () => {
+    if (game.state === 'play') input.requestLock();
+  },
   mine: () => {
     if (game.state === 'play') game.mineBlock();
   },
@@ -71,7 +75,11 @@ const input = createInput(canvas, {
     if (game.state === 'play') game.cycleSelected(direction);
   },
   pause: () => {
-    if (game.state === 'play' && game.pause()) ui.show('paused');
+    // Esc must hand the mouse back, not keep it trapped under the overlay.
+    if (game.state === 'play' && game.pause()) {
+      input.releaseLock();
+      ui.show('paused');
+    }
   },
   keyPressed: (code) => {
     if (game.state !== 'play') return;
@@ -127,7 +135,9 @@ byId('resume-btn').addEventListener('click', () => resume());
 byId('restart-btn').addEventListener('click', () => restart());
 byId('quit-btn').addEventListener('click', () => abandon());
 byId('pause').addEventListener('click', (event) => {
-  if (event.target === byId('pause')) resume();
+  // Clicking the paused backdrop resumes; its own buttons keep their meaning.
+  if (event.target.closest('button')) return;
+  resume();
 });
 byId('mute-btn').addEventListener('click', (event) => {
   event.stopPropagation();

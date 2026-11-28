@@ -208,7 +208,7 @@
       "Clicking the paused overlay resumes play",
       "Mine/place are ignored while paused"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "audio",
