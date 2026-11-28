@@ -243,8 +243,24 @@ export function createRenderer(canvas) {
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(null);
 
+  const ghostVao = gl.createVertexArray();
+  const ghostBuffer = gl.createBuffer();
+  gl.bindVertexArray(ghostVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, ghostBuffer);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 24);
+  gl.enableVertexAttribArray(3);
+  gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, 36);
+  gl.bindVertexArray(null);
+  let ghostCount = 0;
+
   const pointVao = gl.createVertexArray();
   const pointBuffer = gl.createBuffer();
+  const glowBuffer = gl.createBuffer();
   gl.bindVertexArray(pointVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, pointBuffer);
   gl.enableVertexAttribArray(0);
@@ -282,6 +298,8 @@ export function createRenderer(canvas) {
     sunColor: [1.0, 0.66, 0.36],
     skyLight: [0.52, 0.56, 0.78],
     fogColor: [0.72, 0.42, 0.36],
+    // Draw counters: the harness uses these to prove a pass actually ran.
+    drawn: { highlight: 0, particles: 0, glow: 0, ghost: 0 },
   };
 
   function resize() {
@@ -357,14 +375,15 @@ export function createRenderer(canvas) {
     gl.enable(gl.DEPTH_TEST);
   }
 
-  function drawWorld() {
-    if (state.vertexCount === 0) return;
+  /** Shared draw for the static island mesh and the loose falling cubes. */
+  function drawVoxels(vao, count) {
+    if (count === 0) return;
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
     gl.useProgram(voxel.prog);
-    gl.bindVertexArray(meshVao);
+    gl.bindVertexArray(vao);
     const u = voxel.uniforms;
     gl.uniformMatrix4fv(u.uViewProj, false, viewProj);
     gl.uniform3fv(u.uEye, state.eye);
@@ -375,12 +394,57 @@ export function createRenderer(canvas) {
     gl.uniform1f(u.uFogNear, state.fogNear);
     gl.uniform1f(u.uFogFar, state.fogFar);
     gl.uniform1f(u.uTime, state.time);
-    gl.drawArrays(gl.TRIANGLES, 0, state.vertexCount);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
     gl.bindVertexArray(null);
+  }
+
+  function drawWorld() {
+    drawVoxels(meshVao, state.vertexCount);
+  }
+
+  /** Rim blocks tumbling into the void are drawn from their own buffer. */
+  function setGhostMesh(mesh) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, ghostBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.DYNAMIC_DRAW);
+    ghostCount = mesh.vertices.length / 10;
+  }
+
+  function drawGhost() {
+    if (ghostCount === 0) return;
+    state.drawn.ghost++;
+    drawVoxels(ghostVao, ghostCount);
+  }
+
+  /**
+   * Soft additive halo for the heart-gem: a few stacked points down the line of
+   * sight to the gem, drawn without depth so it reads as light, not geometry.
+   */
+  function drawGlow(points) {
+    if (!points || points.length === 0) return;
+    state.drawn.glow++;
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.disable(gl.CULL_FACE);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.bindBuffer(gl.ARRAY_BUFFER, glowBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, points, gl.DYNAMIC_DRAW);
+    gl.useProgram(point.prog);
+    gl.bindVertexArray(pointVao);
+    const u = point.uniforms;
+    gl.uniformMatrix4fv(u.uViewProj, false, viewProj);
+    gl.uniform1f(u.uPixels, state.height / (2 * Math.tan(state.fov / 2)));
+    gl.drawArrays(gl.POINTS, 0, points.length / 7);
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.CULL_FACE);
   }
 
   function drawHighlight(block, color, grow = 0.004) {
     if (!block) return;
+    state.drawn.highlight++;
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.disable(gl.CULL_FACE);
@@ -401,6 +465,7 @@ export function createRenderer(canvas) {
 
   function drawParticles(data, count) {
     if (count <= 0) return;
+    state.drawn.particles++;
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(false);
     gl.disable(gl.CULL_FACE);
@@ -442,5 +507,8 @@ export function createRenderer(canvas) {
     ];
   }
 
-  return { gl, state, resize, setCamera, setMesh, frame, drawSky, drawWorld, drawHighlight, drawParticles, project, clear };
+  return {
+    gl, state, resize, setCamera, setMesh, frame, drawSky, drawWorld, drawHighlight,
+    drawParticles, setGhostMesh, drawGhost, drawGlow, project, clear,
+  };
 }

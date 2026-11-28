@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 7/27 passing.
+Progress: 9/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -40,7 +40,20 @@ Progress: 7/27 passing.
   13.80 with onGround false, real pointer lock + mouse look (yaw -0.264),
   0 console errors.
 
-Next: [8/27] mineBlock().
+- [8/27] mineBlock() with aim highlight and break particles (game.js,
+  particles.js, mesh raycast, renderer highlight/point passes, draw
+  counters). Verified: aim finds a block before any click and the outline
+  draws every frame, a real CDP left click removes exactly that block
+  (1625 -> 1624), 15 particles spawn and are drawn, the mesh rebuilds, and
+  the burst expires after 2 s. 0 console errors.
+
+- [9/27] Inventory + HUD slots (game.js inventory/selected/selectKind,
+  hud.js): mined blocks are counted per kind, the selected kind is
+  highlighted, number keys/wheel change selection, placing decrements the
+  count. Verified: three mines of turf gave {turf:3}, the HUD showed turf 3
+  held, a placement took it to 2 in both state and DOM, 0 console errors.
+
+Next: [10/27] place block rules.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/
@@ -59,7 +72,11 @@ Decisions so far
 - HUD: mass % is the largest element; inventory centred at the bottom.
 - Palette: dusk/ember sky (#241c46 -> #f0a05a), ember UI accent, cyan gem.
 
-Verification harness (not part of the repo)
-- /tmp/dwindle-verify.mjs: headless Chromium 1255 + SwiftShader, CDP console
-  error/exception capture, waits for window.__shotReady, writes a PNG.
+Verification harness (outside the repo, survives restarts)
+- make-minecraft-01-tools/verify/cdp.mjs: launches the cached Chromium 1255
+  headless with SwiftShader WebGL, speaks CDP over Node's built-in WebSocket,
+  records console errors/exceptions/failed requests, evaluates page JS, writes
+  JPEGs. No npm dependencies.
+- make-minecraft-01-tools/verify/check-*.mjs: one script per feature; each
+  boots `node serve.ts` on its own port and exits non-zero on failure.
 - `node serve.ts` runs on 127.0.0.1:8080.
