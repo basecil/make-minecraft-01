@@ -183,6 +183,8 @@ Progress: 27/27 passing.
   makefun; RUNNING matches the real check rows and screenshot recipe.
 
 Build complete: 27/27 features passing.
+- [branding] README first three badges replaced with the live make.fun
+  make-minecraft-01, rank and reward badges.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

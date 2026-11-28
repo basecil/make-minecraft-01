@@ -1,8 +1,8 @@
 # DWINDLE
 
-[![make.fun](https://img.shields.io/badge/make.fun-make--minecraft--01-cyan)](https://make.fun/c/make-minecraft-01)
-[![Freebuff](https://img.shields.io/badge/built%20with-Freebuff-8b5cf6)](https://freebuff.com)
-[![license: MIT](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
+[![make.fun · make-minecraft-01](https://make.fun/badge/make-minecraft-01.svg)](https://make.fun/bounty/make-minecraft-01)
+[![rank](https://make.fun/badge/make-minecraft-01/basecil/make-minecraft-01/rank.svg)](https://make.fun/bounty/make-minecraft-01/leaderboard)
+[![reward](https://make.fun/badge/make-minecraft-01/basecil/make-minecraft-01/reward.svg)](https://make.fun/bounty/make-minecraft-01)
 
 A voxel sandbox where **every block you mine shrinks your world**.
 
