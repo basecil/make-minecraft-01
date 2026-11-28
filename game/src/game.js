@@ -28,7 +28,8 @@ export class Game {
     this.islandMassMax = ISLAND_MASS;
     this.runCount = 0;
     this.onEnd = null;
-    this.newRun(this.seed);
+    // Boot behind the title card; nothing simulates until Play.
+    this.newRun(this.seed, 'title');
   }
 
   /** Start a run on the current world (used by the Play button). */
@@ -84,7 +85,7 @@ export class Game {
   }
 
   /** Fresh world, fresh player, fresh counters. */
-  newRun(seed) {
+  newRun(seed, phase = 'play') {
     this.seed = seed >>> 0;
     this.island = generateIsland(this.seed);
     const spawn = findSpawn(this.island);
@@ -97,6 +98,8 @@ export class Game {
     for (const id of HOLDABLE) this.inventory[id] = 0;
     this.selected = HOLDABLE[0];
     this.mined = 0;
+    this.falling = [];
+    this.shake = 0;
     this.islandMassMax = ISLAND_MASS;
     this.islandMass = ISLAND_MASS;
     this.collapsed = new Set();
@@ -106,6 +109,7 @@ export class Game {
     this.elapsed = 0;
     this.endInfo = null;
     this.cameraOverride = null;
+    this.state = phase;
     this.rebuild();
     this.syncHud();
   }

@@ -178,7 +178,7 @@
       "No state leaves the player unable to act without a visible button",
       "Score, mass, inventory and world reset on restart"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "flow",
