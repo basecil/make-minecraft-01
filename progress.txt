@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 4/27 passing.
+Progress: 5/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -15,7 +15,15 @@ Progress: 4/27 passing.
   seed 7 hashes ddab7c7c twice, seed 8 dac65023; 1625 initial mass; real
   Chromium render shows layered geometry.
 
-Next: [5/27] six-kind block palette.
+- [5/27] Six-kind block palette (config.js BLOCKS, main.js palette row):
+  turf/soil/stone/ember/basalt/heart-gem, each with per-face colours and an
+  emissive flag on ember and gem. Verified in headless Chromium with a real
+  WebGL2 context: ?palette=1 frames a row of all six kinds, the framebuffer
+  samples six distinct colours (65,77,45 / 79,42,28 / 79,59,66 / 157,65,38 /
+  41,28,36 / 160,255,255), 0 console errors, 0 external requests, and the
+  render was inspected by eye.
+
+Next: [6/27] hidden-face chunk meshing.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

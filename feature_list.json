@@ -48,7 +48,7 @@
       "Each kind renders in a visually distinct color in game",
       "The heart-gem core is a separate kind from ordinary blocks"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "render",

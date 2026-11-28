@@ -426,5 +426,21 @@ export function createRenderer(canvas) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
 
-  return { gl, state, resize, setCamera, setMesh, frame, drawSky, drawWorld, drawHighlight, drawParticles, clear };
+  /** Project a world point to CSS pixels: [x, y, ndcDepth]. Used by the
+   * screenshot/verification harness to aim at a real block centre. */
+  function project(point) {
+    const v = viewProj;
+    const x = point[0], y = point[1], z = point[2];
+    const cx = v[0] * x + v[4] * y + v[8] * z + v[12];
+    const cy = v[1] * x + v[5] * y + v[9] * z + v[13];
+    const cw = v[3] * x + v[7] * y + v[11] * z + v[15];
+    if (Math.abs(cw) < 1e-6) return null;
+    return [
+      ((cx / cw) * 0.5 + 0.5) * state.width / state.dpr,
+      (1 - ((cy / cw) * 0.5 + 0.5)) * state.height / state.dpr,
+      cw,
+    ];
+  }
+
+  return { gl, state, resize, setCamera, setMesh, frame, drawSky, drawWorld, drawHighlight, drawParticles, project, clear };
 }
