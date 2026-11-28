@@ -78,7 +78,7 @@
       "Left click removes the aimed block and the mesh updates",
       "Break particles or a short flash confirm the block was mined"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "interaction",

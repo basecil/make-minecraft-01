@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 18/27 passing.
+Progress: 19/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -46,6 +46,13 @@ Progress: 18/27 passing.
   draws every frame, a real CDP left click removes exactly that block
   (1625 -> 1624), 15 particles spawn and are drawn, the mesh rebuilds, and
   the burst expires after 2 s. 0 console errors.
+
+- [8/27] mineBlock() aim highlight + break particles (mesh.raycast DDA,
+  renderer outline/point passes): the aim ray finds a block, every render
+  outlines it, a real CDP left click removes exactly that block, 15 break
+  particles spawn and draw, the mesh rebuilds, and the burst expires. The
+  stale harness step now starts the run when booting into the title phase.
+  0 console errors. Verified with check-mine.mjs.
 
 - [9/27] Inventory + HUD slots (game.js inventory/selected/selectKind,
   hud.js): mined blocks are counted per kind, the selected kind is
