@@ -248,7 +248,7 @@
       "First by name shows a visibly shrunk island with the mass HUD and the glowing gem",
       "Each screenshot is an unedited render of the game running in Chrome"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "delivery",

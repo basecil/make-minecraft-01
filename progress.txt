@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 25/27 passing.
+Progress: 26/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -160,7 +160,15 @@ Progress: 25/27 passing.
   different seed frames a different island. 0 errors, 0 external requests.
   check-shots.mjs.
 
-Next: [25/27] final screenshots.
+- [25/27] Four real in-browser screenshots (screenshots/, shots.json):
+  1-cover 1280x720 73 KiB at 34% mass on the shrunk island with the cyan core;
+  2-mineplace 90 KiB with a freshly placed block, break chips, inventory
+  counts and 99%; 3-title 72 KiB DWINDLE title; 4-collapse 75 KiB at 88% on
+  the collapsing rim. All real Chrome captures, unedited, well under 256 KiB
+  and within 1280/480. The capture forces a render + gl.finish before the
+  shot, which avoids a SwiftShader capture race (green frames).
+
+Next: [26/27] main.ts hand-in.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

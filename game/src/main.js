@@ -218,6 +218,7 @@ function stageShot(scene, shotSeed) {
     // Walk outwards from the spawn column until the crosshair genuinely hits
     // a ground block, so the staged break is never an empty swing.
     let hit = null;
+    let broken = null;
     const eye = game.player.eye;
     for (let radius = 2; radius <= 5 && !hit; radius++) {
       for (let dz = -radius; dz <= radius && !hit; dz++) {
@@ -239,7 +240,7 @@ function stageShot(scene, shotSeed) {
       }
     }
     if (hit) {
-      const broken = { ...hit };
+      broken = { ...hit };
       game.mineBlock();
       // Keep one shrunken cube and the fresh chips frozen at the break, so the
       // shot reads as a block mid-break rather than an empty hole.
@@ -250,15 +251,25 @@ function stageShot(scene, shotSeed) {
       });
       game.target = null;
     }
-    // A freshly placed block in front of the player, at ground level.
-    const fwd = game.player.forward;
-    const px = Math.floor(game.player.pos[0] + fwd[0] * 3.2);
-    const pz = Math.floor(game.player.pos[2] + fwd[2] * 3.2);
-    const top = isl.groundHeight(px, pz);
-    if (top >= 0 && !isl.isSolid(px, top + 1, pz)) {
-      isl.set(px, top + 1, pz, HOLDABLE[0]);
-      isl.solid++;
-      game.lastPlaced = { x: px, y: top + 1, z: pz, id: HOLDABLE[0] };
+    // A freshly placed block on top of a neighbour of the break, so both the
+    // mid-break cube and the placement sit in one frame.
+    if (broken) {
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const px = broken.x + dx;
+        const pz = broken.z + dz;
+        const top = isl.groundHeight(px, pz);
+        if (top < 0 || isl.isSolid(px, top + 1, pz)) continue;
+        isl.set(px, top + 1, pz, HOLDABLE[0]);
+        isl.solid++;
+        game.lastPlaced = { x: px, y: top + 1, z: pz, id: HOLDABLE[0] };
+        break;
+      }
+      // Close, elevated framing so the shrunken cube, the chips and the new
+      // block are all legible at a glance.
+      lookFrom(
+        [broken.x + 3.6, broken.y + 3.8, broken.z + 4.2],
+        [broken.x + 0.5, broken.y + 0.4, broken.z + 0.5],
+      );
     }
     game.inventory = { 1: 3, 2: 1, 3: 2, 4: 0, 5: 1 };
     game.selected = HOLDABLE[0];
