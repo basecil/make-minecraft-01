@@ -68,7 +68,7 @@
       "Mouse look rotates the camera under pointer lock",
       "Player stands on blocks, cannot walk through them, and falls under gravity off the edge"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "interaction",

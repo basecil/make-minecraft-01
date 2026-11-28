@@ -244,6 +244,39 @@ export function collapseEdge(island, bandWidth = 0.85) {
  * Returns null when nothing collapses, else the collapse result plus the
  * threshold that fired.
  */
+/**
+ * Pick a spawn point: a solid, open column a comfortable walk from the crater
+ * rim, facing the heart-gem's funnel. Deterministic for a given island.
+ */
+export function findSpawn(island) {
+  const cx = island.center[0];
+  const cz = island.center[1];
+  let best = null;
+  for (let z = 0; z < island.sizeZ; z++) {
+    for (let x = 0; x < island.sizeX; x++) {
+      const dist = Math.hypot(x - cx, z - cz);
+      if (dist < 5.5 || dist > 8.5) continue;
+      const top = island.groundHeight(x, z);
+      if (top < 1) continue;
+      if (island.isSolid(x, top + 1, z) || island.isSolid(x, top + 2, z)) continue;
+      // Prefer the flatter, higher ground with clear air around it.
+      const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => !island.isSolid(x + dx, top + 1, z + dz)).length;
+      const score = top * 2 + open * 3 - Math.abs(dist - 7);
+      if (!best || score > best.score) best = { x, y: top + 1, z, score, dist };
+    }
+  }
+  if (!best) return { x: cx + 0.5, y: WORLD.surfaceY + 4, z: cz + 0.5, yaw: 0 };
+  const dx = cx + 0.5 - (best.x + 0.5);
+  const dz = cz + 0.5 - (best.z + 0.5);
+  return { x: best.x + 0.5, y: best.y, z: best.z + 0.5, yaw: Math.atan2(-dx, -dz) };
+}
+
+/** Straight-line distance from a point to the heart-gem block centre. */
+export function depthToGem(island, point) {
+  const g = island.gem;
+  return Math.hypot(point[0] - (g.x + 0.5), point[1] - (g.y + 0.5), point[2] - (g.z + 0.5));
+}
+
 export function shrinkIsland(island, massPercent, collapsedThresholds) {
   let fired = null;
   for (const threshold of COLLAPSE_THRESHOLDS) {

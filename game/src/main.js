@@ -1,14 +1,17 @@
-// DWINDLE boot module (meshing stage): creates the renderer, generates a
-// seeded island and renders it through the hidden-face-culled chunk mesher.
-// The mesh is built once here; the game rebuilds it only when the grid changes.
+// DWINDLE boot module (controller stage): renderer, seeded island, culled
+// mesh and a first-person player. The run state machine arrives with the
+// interaction features; for now the player is always live.
 
 import { AIR, BLOCKS } from './config.js';
 import { createRenderer } from './renderer.js';
-import { generateIsland } from './world.js';
+import { findSpawn, generateIsland } from './world.js';
 import { buildMesh, emitCube } from './mesh.js';
+import { Player } from './player.js';
+import { createInput } from './input.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 7) || 7;
+const paletteMode = params.get('palette') === '1';
 
 const canvas = document.getElementById('game');
 canvas.addEventListener('webglcontextlost', (event) => {
@@ -16,8 +19,14 @@ canvas.addEventListener('webglcontextlost', (event) => {
   window.__gameError = 'WebGL context lost';
 });
 const renderer = createRenderer(canvas);
-
 const island = generateIsland(seed);
+const player = new Player();
+const spawn = findSpawn(island);
+player.spawnAt(spawn.x, spawn.y, spawn.z, spawn.yaw);
+
+if (paletteMode) {
+  document.getElementById('title').hidden = true;
+}
 
 /** Debug-only palette row: one cube of every named kind, floating in the sky. */
 function withPaletteRow(mesh) {
@@ -30,9 +39,6 @@ function withPaletteRow(mesh) {
   return { vertices, faces: mesh.faces + ids.length * 6 };
 }
 
-const paletteMode = params.get('palette') === '1';
-
-/** Time one full mesh build so the harness can prove meshing is off-frame. */
 let builds = 0;
 function rebuild() {
   builds++;
@@ -45,8 +51,13 @@ function rebuild() {
   return mesh;
 }
 
-const eye = paletteMode ? [12.0, 25.2, 40.6] : [13.5, 31, 47.5];
-const look = paletteMode ? [0, 0.02] : [0.04, -0.29];
+const input = createInput(canvas, {
+  lock: () => input.requestLock(),
+  mine: () => {},
+  place: () => {},
+});
+
+const paletteEye = [12.0, 25.2, 40.6];
 let time = 0;
 let last = performance.now();
 let frames = 0;
@@ -60,20 +71,28 @@ function draw(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   time += dt;
-  frames++;
-  renderer.setCamera(eye, look[0], look[1]);
+
+  if (paletteMode) {
+    renderer.setCamera(paletteEye, 0, 0.02);
+  } else {
+    const [dx, dy] = input.takeLook();
+    if (dx || dy) player.look(dx, dy);
+    player.update(dt, island, input.command());
+    const eye = player.eye;
+    renderer.setCamera(eye, player.yaw, player.pitch);
+  }
+
   renderer.frame(time);
   renderer.clear();
   renderer.drawSky();
   renderer.drawWorld();
+
+  frames++;
   cpuTotal += performance.now() - started;
   cpuFrames++;
   if (now - fpsAt > 500) {
     fps = (frames * 1000) / (now - fpsAt);
     window.__dwindle.fps = fps;
-    // Average JS+submit time per frame: what the game loop itself costs. GPU
-    // raster time is not in here, which is the honest way to judge a scene
-    // this small under software WebGL.
     window.__dwindle.frameMs = cpuTotal / Math.max(cpuFrames, 1);
     frames = 0;
     cpuTotal = 0;
@@ -83,12 +102,12 @@ function draw(now) {
   requestAnimationFrame(draw);
 }
 
-// A machine-checkable statement of the render state: the palette table, the
-// mesh cost, the projection helper the harness aims with, and live fps.
 window.__dwindle = {
   island,
   seed,
   renderer,
+  player,
+  input,
   rebuild,
   fps: 0,
   frameMs: 0,
@@ -102,6 +121,12 @@ window.__dwindle = {
     color: b.color,
     faces: [b.top ?? b.color, b.side ?? b.color, b.bottom ?? b.color],
   })),
+  /** Deterministic physics steps for the verification harness. */
+  tick(dt, cmd = {}) {
+    if (cmd.look) player.look(cmd.look[0], cmd.look[1]);
+    return player.update(dt, island, { forward: 0, strafe: 0, jump: false, ...cmd });
+  },
+  spawn,
 };
 
 rebuild();

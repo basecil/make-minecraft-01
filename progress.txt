@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 6/27 passing.
+Progress: 7/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -31,7 +31,16 @@ Progress: 6/27 passing.
   0 rebuilds in 1.5 s of the live loop, warm rebuild 1.7 ms, 0.18 ms/frame of
   loop cost, 0 console errors.
 
-Next: [7/27] first-person controller.
+- [7/27] First-person controller (game/src/player.js, input.js, world.js
+  findSpawn): AABB with gravity, jump, axis-separated swept collision,
+  pointer-lock mouse look. Verified in the browser with real CDP key events
+  (W moved 0.89 blocks along the look vector, dot=1.000), deterministic ticks
+  (jump vy 7.6 reaches +1.27, falls back to exactly ground level), a wall that
+  stops the body at x=15.33 instead of passing through, a void drop 26 ->
+  13.80 with onGround false, real pointer lock + mouse look (yaw -0.264),
+  0 console errors.
+
+Next: [8/27] mineBlock().
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/
