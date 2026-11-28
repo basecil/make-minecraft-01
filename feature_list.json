@@ -148,7 +148,7 @@
       "Win screen shows the DWINDLE name, final score and elapsed time",
       "Restart button starts a fresh run"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "fail",

@@ -11,7 +11,7 @@ import { depthToGem, findSpawn, generateIsland, shrinkIsland } from './world.js'
 const EMPTY_MESH = { vertices: new Float32Array(0) };
 
 export class Game {
-  constructor({ renderer, hud = null, audio = null } = {}) {
+  constructor({ renderer, hud = null, audio = null, seed = 7 } = {}) {
     this.renderer = renderer;
     this.hud = hud;
     this.audio = audio;
@@ -19,14 +19,68 @@ export class Game {
     this.player = new Player();
     this.island = null;
     this.target = null;
-    this.seed = 7;
+    this.seed = seed >>> 0;
     this.state = 'play';
     this.pulse = 0;
     this.inventory = {};
     this.selected = HOLDABLE[0];
     this.mined = 0;
     this.islandMassMax = ISLAND_MASS;
+    this.runCount = 0;
+    this.onEnd = null;
     this.newRun(this.seed);
+  }
+
+  /** Start a run on the current world (used by the Play button). */
+  start() {
+    if (this.state === 'title') this.state = 'play';
+    this.syncHud();
+  }
+
+  pause() {
+    if (this.state !== 'play') return false;
+    this.state = 'paused';
+    return true;
+  }
+
+  resume() {
+    if (this.state !== 'paused') return false;
+    this.state = 'play';
+    return true;
+  }
+
+  /** Restart with a brand new island, so a rerun is never the same shape. */
+  restart() {
+    this.runCount++;
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
+    this.newRun(this.seed);
+    return this.seed;
+  }
+
+  /**
+   * End the run once. Win and both fail states come through here so the score,
+   * elapsed time and mass shown on the end card are always the final values.
+   */
+  end(kind, reason) {
+    if (this.state !== 'play') return null;
+    this.state = kind;
+    this.endInfo = {
+      kind,
+      reason,
+      score: this.score,
+      elapsed: this.elapsed,
+      massPercent: this.massPercent,
+      mined: this.mined,
+      collapses: this.collapses,
+    };
+    this.onEnd?.(this.endInfo);
+    return this.endInfo;
+  }
+
+  get score() {
+    const base = this.mined * 10 + this.collapses * 25;
+    if (this.state !== 'win') return base;
+    return base + 500 + Math.max(0, Math.round(240 - this.elapsed));
   }
 
   /** Fresh world, fresh player, fresh counters. */
@@ -49,6 +103,9 @@ export class Game {
     this.collapses = 0;
     this.falling = [];
     this.shake = 0;
+    this.elapsed = 0;
+    this.endInfo = null;
+    this.cameraOverride = null;
     this.rebuild();
     this.syncHud();
   }
@@ -131,6 +188,8 @@ export class Game {
       blocksLost: this.blocksLost,
       collapses: this.collapses ?? 0,
       depth: this.depthToGem(),
+      score: this.score,
+      clock: this.hud.formatTime(this.elapsed),
       inventory: this.inventory,
       selected: this.selected,
     });
@@ -189,6 +248,15 @@ export class Game {
     const id = this.island.mine(hit.x, hit.y, hit.z);
     if (id === 0) return null;
     this.particles.spawnBreak(hit.x, hit.y, hit.z, id);
+    if (id === GEM) {
+      // The goal: taking the heart-gem out of the core ends the run in a win.
+      this.inventory[id] = (this.inventory[id] ?? 0) + 1;
+      this.lastMined = { ...hit, id };
+      this.rebuild();
+      this.syncHud();
+      this.end('win', 'gem');
+      return this.lastMined;
+    }
     if (id !== GEM) {
       this.inventory[id] = (this.inventory[id] ?? 0) + 1;
       this.mined++;
@@ -202,6 +270,7 @@ export class Game {
     this.lastMined = { ...hit, id };
     this.shrinkIsland();
     this.syncHud();
+    if (this.islandMass <= 0) this.end('fail', 'depleted');
     return this.lastMined;
   }
 
@@ -251,6 +320,8 @@ export class Game {
 
   update(dt, cmd = {}) {
     this.pulse += dt;
+    if (this.state !== 'play') return;
+    this.elapsed += dt;
     this.player.update(dt, this.island, {
       forward: 0, strafe: 0, jump: false, ...cmd,
     });
@@ -259,6 +330,7 @@ export class Game {
     this.shake = Math.max(0, this.shake - dt * 1.5);
     this.aim();
     this.syncHud();
+    if (this.player.pos[1] < PLAYER.killY) this.end('fail', 'fell');
   }
 
   render(time) {

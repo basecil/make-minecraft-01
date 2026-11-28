@@ -1,6 +1,6 @@
-// DWINDLE boot module (interaction stage): renders the run and routes input to
-// the game — mouse and left click mine the highlighted block, the loop draws
-// the aim outline before any click.
+// DWINDLE boot module: renderer, run state, input map and the overlay flow
+// (title -> play -> win/fail -> restart). The game itself lives in game.js;
+// this file owns the DOM shell and the frame loop.
 
 import { AIR, BLOCKS, HOLDABLE } from './config.js';
 import { createRenderer } from './renderer.js';
@@ -13,31 +13,126 @@ const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 7) || 7;
 const paletteMode = params.get('palette') === '1';
 
-const canvas = document.getElementById('game');
+const byId = (id) => document.getElementById(id);
+const canvas = byId('game');
 canvas.addEventListener('webglcontextlost', (event) => {
   event.preventDefault();
   window.__gameError = 'WebGL context lost';
 });
-const renderer = createRenderer(canvas);
 
+const renderer = createRenderer(canvas);
 const hud = createHud();
-const game = new Game({ renderer, hud });
-document.getElementById('title').hidden = true;
-hud.setVisible(true);
+const game = new Game({ renderer, hud, seed });
+
+/** Overlay flow. Every state has a visible way forward, so no dead ends. */
+const ui = {
+  show(name) {
+    byId('title').hidden = name !== 'title';
+    byId('pause').hidden = name !== 'paused';
+    byId('end').hidden = name !== 'end';
+    hud.setVisible(name === 'play' || name === 'paused');
+  },
+  end(info) {
+    const win = info.kind === 'win';
+    byId('end-eyebrow').textContent = win ? 'the core is yours' : 'run over';
+    const titles = {
+      win: 'HEART-GEM TAKEN',
+      fell: 'THE VOID TOOK YOU',
+      depleted: 'THE ISLAND IS GONE',
+    };
+    const bodies = {
+      win: `You cut the heart-gem out of the core with ${info.massPercent}% of the island still under your feet.`,
+      fell: 'You stepped off the shrinking edge and the island kept going without you.',
+      depleted: 'You mined the island down to nothing before you reached the core.',
+    };
+    const title = byId('end-title');
+    title.textContent = titles[info.kind] ?? titles.fell;
+    title.className = `end-title ${win ? 'win' : 'fail'}`;
+    byId('end-body').textContent = bodies[info.kind] ?? '';
+    byId('end-score').textContent = String(info.score);
+    byId('end-time').textContent = hud.formatTime(info.elapsed);
+    byId('end-mass').textContent = `${info.massPercent}%`;
+    this.show('end');
+  },
+};
 
 const input = createInput(canvas, {
   lock: () => input.requestLock(),
-  mine: () => game.mineBlock(),
-  place: () => game.placeBlock(),
-  cycle: (direction) => game.cycleSelected(direction),
+  mine: () => {
+    if (game.state === 'play') game.mineBlock();
+  },
+  place: () => {
+    if (game.state === 'play') game.placeBlock();
+  },
+  cycle: (direction) => {
+    if (game.state === 'play') game.cycleSelected(direction);
+  },
+  pause: () => {
+    if (game.state === 'play' && game.pause()) ui.show('paused');
+  },
   keyPressed: (code) => {
+    if (game.state !== 'play') return;
     if (code === 'KeyF') game.placeBlock();
     const digit = /^Digit([1-9])$/.exec(code);
     if (digit) {
       const kind = HOLDABLE[Number(digit[1]) - 1];
       if (kind !== undefined) game.selectKind(kind);
     }
+    if (code === 'KeyM') toggleMute();
   },
+});
+
+game.onEnd = (info) => {
+  input.releaseLock();
+  ui.end(info);
+};
+
+function startRun() {
+  game.start();
+  ui.show('play');
+  input.requestLock();
+}
+
+function resume() {
+  if (game.resume()) ui.show('play');
+  input.requestLock();
+}
+
+function restart() {
+  game.restart();
+  ui.show('play');
+  input.requestLock();
+}
+
+function abandon() {
+  game.pause();
+  game.restart();
+  game.state = 'title';
+  ui.show('title');
+  input.releaseLock();
+}
+
+function toggleMute() {
+  const muted = game.audio ? game.audio.toggle() : false;
+  const label = muted ? 'SOUND OFF' : 'SOUND ON';
+  byId('mute-btn').textContent = label;
+  byId('mute-title').textContent = `Sound: ${muted ? 'off' : 'on'}`;
+}
+
+byId('play-btn').addEventListener('click', () => startRun());
+byId('resume-btn').addEventListener('click', () => resume());
+byId('restart-btn').addEventListener('click', () => restart());
+byId('quit-btn').addEventListener('click', () => abandon());
+byId('pause').addEventListener('click', (event) => {
+  if (event.target === byId('pause')) resume();
+});
+byId('mute-btn').addEventListener('click', (event) => {
+  event.stopPropagation();
+  toggleMute();
+});
+byId('mute-title').addEventListener('click', (event) => {
+  event.stopPropagation();
+  toggleMute();
 });
 
 /** Debug-only palette row: one cube of every named kind, floating in the sky. */
@@ -51,11 +146,14 @@ function withPaletteRow(mesh) {
   return { vertices, faces: mesh.faces + ids.length * 6 };
 }
 
-function applyPalette() {
+if (paletteMode) {
   const mesh = withPaletteRow(buildMesh(game.island));
   renderer.setMesh(mesh);
   game.mesh = mesh;
+  ui.show('none');
 }
+
+ui.show(paletteMode ? 'none' : 'title');
 
 const paletteEye = [12.0, 25.2, 40.6];
 let time = 0;
@@ -73,8 +171,9 @@ function draw(now) {
   time += dt;
 
   const [dx, dy] = input.takeLook();
-  if (dx || dy) game.player.look(dx, dy);
-  game.update(dt, input.command());
+  if ((dx || dy) && game.state === 'play') game.player.look(dx, dy);
+  if (game.state === 'play') game.update(dt, input.command());
+  else game.update(0, {});
 
   if (paletteMode) {
     renderer.setCamera(paletteEye, 0, 0.02);
@@ -82,6 +181,19 @@ function draw(now) {
     renderer.clear();
     renderer.drawSky();
     renderer.drawWorld();
+  } else if (game.state === 'title') {
+    // A slow orbit behind the title card, so the island is the backdrop.
+    const g = game.island.gem;
+    const angle = time * 0.08 + 0.6;
+    const eye = [g.x + 26 * Math.cos(angle), g.y + 16, g.z + 26 * Math.sin(angle)];
+    const yaw = Math.atan2(-(g.x + 0.5 - eye[0]), -(g.z + 0.5 - eye[2]));
+    const pitch = Math.atan2(g.y + 2 - eye[1], Math.hypot(g.x + 0.5 - eye[0], g.z + 0.5 - eye[2]));
+    renderer.setCamera(eye, yaw, pitch);
+    renderer.frame(time);
+    renderer.clear();
+    renderer.drawSky();
+    renderer.drawWorld();
+    game.drawGemGlow(time);
   } else {
     game.render(time);
   }
@@ -103,6 +215,11 @@ function draw(now) {
 
 window.__dwindle = {
   game,
+  hud,
+  ui,
+  startRun,
+  restart,
+  resume,
   get island() { return game.island; },
   get player() { return game.player; },
   get mesh() { return { faces: game.mesh?.faces ?? 0, vertices: (game.mesh?.vertices.length ?? 0) / 10, buildMs: game.mesh?.buildMs ?? 0 }; },
@@ -128,12 +245,9 @@ window.__dwindle = {
     return game.player.pos;
   },
   get spawn() { return game.spawn; },
-  hud,
-  /** Deterministic mine/place helpers for the harness (same code paths). */
   mine: () => game.mineBlock(),
   place: () => game.placeBlock(),
   select: (id) => game.selectKind(id),
 };
 
-if (paletteMode) applyPalette();
 requestAnimationFrame(draw);
