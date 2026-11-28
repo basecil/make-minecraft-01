@@ -34,6 +34,9 @@ const ui = {
   },
   end(info) {
     const win = info.kind === 'win';
+    // The card copy is keyed by the reason (gem / fell / depleted); the
+    // eyebrow follows the outcome.
+    const key = win ? 'win' : info.reason;
     byId('end-eyebrow').textContent = win ? 'the core is yours' : 'run over';
     const titles = {
       win: 'HEART-GEM TAKEN',
@@ -46,9 +49,9 @@ const ui = {
       depleted: 'You mined the island down to nothing before you reached the core.',
     };
     const title = byId('end-title');
-    title.textContent = titles[info.kind] ?? titles.fell;
+    title.textContent = titles[key] ?? titles.fell;
     title.className = `end-title ${win ? 'win' : 'fail'}`;
-    byId('end-body').textContent = bodies[info.kind] ?? '';
+    byId('end-body').textContent = bodies[key] ?? '';
     byId('end-score').textContent = String(info.score);
     byId('end-time').textContent = hud.formatTime(info.elapsed);
     byId('end-mass').textContent = `${info.massPercent}%`;

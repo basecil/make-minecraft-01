@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 15/27 passing.
+Progress: 16/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -93,7 +93,13 @@ Progress: 15/27 passing.
   mass left, and Mine again starts a fresh seed with the HUD reset to
   100% / 0. Verified end to end, 0 console errors.
 
-Next: [16/27] fall fail.
+- [16/27] Fall fail (game.update kill height -> end('fail','fell'), end-card
+  copy keyed by reason): dropping past y=-26 ends the run, the card reads
+  THE VOID TOOK YOU with an explanation and Mine again, and the restart
+  generated a different island (solid 1564 -> 1529) with the player back at
+  y=20. 0 console errors.
+
+Next: [17/27] depletion fail.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

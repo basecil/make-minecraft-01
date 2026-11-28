@@ -158,7 +158,7 @@
       "Fail screen explains the fall and offers restart",
       "Restart from the fail screen produces a newly generated island"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "fail",
