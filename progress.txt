@@ -3,13 +3,19 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 3/27 passing.
+Progress: 4/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
   cluster at 1280x720 and 900x600 (canvas aspect matched, 0 errors).
 
-Next: [4/27] floating island world generation.
+- [4/27] Island generation (config.js, random.js, world.js): seeded 28x28
+  island, 314 columns, 3-14 layers (turf/soil/stone + basalt/ember core
+  band), central ember-ringed funnel, heart-gem 6 layers down. Verified:
+  seed 7 hashes ddab7c7c twice, seed 8 dac65023; 1625 initial mass; real
+  Chromium render shows layered geometry.
+
+Next: [5/27] six-kind block palette.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

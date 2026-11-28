@@ -38,7 +38,7 @@
       "Same seed produces the same grid, different seed produces a different shape",
       "Top layer reads as turf, middle as soil, deeper as stone, with a distinct core band"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "world",
