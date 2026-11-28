@@ -100,9 +100,12 @@ void main() {
   float grain = 0.94 + 0.06 * fract(sin(dot(floor(vWorld * 7.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
   color *= grain;
 
-  // The heart-gem pulses; emissive vertices ignore most of the shading.
+  // The heart-gem pulses; emissive vertices ignore most of the shading. The
+  // glow is scaled just below 1 so a close-up gem keeps its cyan hue instead
+  // of clipping every channel to white.
   float pulse = 0.75 + 0.25 * sin(uTime * 2.2);
-  color = mix(color, vColor * (1.15 + 0.65 * pulse), clamp(vEmissive, 0.0, 1.0));
+  vec3 glow = min(vColor * (0.80 + 0.22 * pulse) + vec3(0.0, 0.05, 0.08) * pulse, vec3(0.97));
+  color = mix(color, glow, clamp(vEmissive, 0.0, 1.0));
 
   float fog = smoothstep(uFogNear, uFogFar, vDist);
   color = mix(color, uFogColor, fog * 0.92);

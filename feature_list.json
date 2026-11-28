@@ -228,7 +228,7 @@
       "Island blocks use a warm dusk/ember palette distinct from any existing game",
       "The heart-gem reads as glowing cyan from a distance"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "media",

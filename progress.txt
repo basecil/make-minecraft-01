@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 23/27 passing.
+Progress: 24/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -144,7 +144,14 @@ Progress: 23/27 passing.
   click, all six cues logged, muted cues suppressed and the button label
   flips. 0 console errors, 0 external requests. check-audio.mjs.
 
-Next: [23/27] art direction polish.
+- [23/27] Dusk art direction (renderer.js emissive shader, game.js gem halo):
+  the sky samples a real gradient from 44/32/66 at the top to 199/123/85 at
+  the horizon, the sun and fog are warm, the six-kind palette is distinct,
+  and the heart-gem reads saturated cyan (159/255/255 at its nearest light)
+  with 0 washed-out pixels. 0 console errors, 0 external requests. Inspected
+  the render and check-art.mjs.
+
+Next: [24/27] screenshot staging harness.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

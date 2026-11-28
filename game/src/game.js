@@ -398,8 +398,9 @@ export class Game {
     this.renderer.drawGlow(pool);
     // Once the player breaks through, the gem itself lights the pocket.
     if (this.depthToGem() < 6) {
+      // Keep the close halo a cyan tint rather than an additive white flare.
       this.renderer.drawGlow(new Float32Array([
-        cx, g.y + 0.6, cz, 0.5, 1.0, 1.0, 1.1 * pulse,
+        cx, g.y + 0.6, cz, 0.10, 0.60, 0.70, 0.85 * pulse,
       ]));
     }
   }
