@@ -2,7 +2,7 @@
 // verbs that define the game — mineBlock() takes a block out of the world,
 // placeBlock() puts one back. Everything the HUD shows is derived here.
 
-import { BLOCKS, GEM, HOLDABLE, PLAYER } from './config.js';
+import { BLOCKS, GEM, HOLDABLE, ISLAND_MASS, PLAYER } from './config.js';
 import { buildMesh, raycast } from './mesh.js';
 import { ParticleSystem } from './particles.js';
 import { Player } from './player.js';
@@ -23,6 +23,7 @@ export class Game {
     this.inventory = {};
     this.selected = HOLDABLE[0];
     this.mined = 0;
+    this.islandMassMax = ISLAND_MASS;
     this.newRun(this.seed);
   }
 
@@ -40,14 +41,28 @@ export class Game {
     for (const id of HOLDABLE) this.inventory[id] = 0;
     this.selected = HOLDABLE[0];
     this.mined = 0;
+    this.islandMassMax = ISLAND_MASS;
+    this.islandMass = ISLAND_MASS;
     this.rebuild();
     this.syncHud();
+  }
+
+  /** Percent of the island still standing, floored. Never goes up. */
+  get massPercent() {
+    return Math.max(0, Math.floor((100 * this.islandMass) / this.islandMassMax));
+  }
+
+  get blocksLost() {
+    return this.islandMassMax - this.islandMass;
   }
 
   /** Push the HUD snapshot. Cheap: the HUD only writes changed fields. */
   syncHud() {
     if (!this.hud) return;
     this.hud.render({
+      massPercent: this.massPercent,
+      blocksLost: this.blocksLost,
+      collapses: this.collapses ?? 0,
       inventory: this.inventory,
       selected: this.selected,
     });
@@ -104,6 +119,10 @@ export class Game {
     if (id !== GEM) {
       this.inventory[id] = (this.inventory[id] ?? 0) + 1;
       this.mined++;
+      // The twist: the block leaves the island's mass for good. A block the
+      // player placed earlier still costs a unit when it is mined again, so
+      // placing can never be used to farm the island back.
+      this.islandMass = Math.max(0, this.islandMass - 1);
       if (HOLDABLE.includes(id)) this.selected = id;
     }
     this.rebuild();
@@ -176,11 +195,6 @@ export class Game {
     if (this.target) r.drawHighlight([this.target.x, this.target.y, this.target.z], [1.0, 0.66, 0.36]);
     const particles = this.particles.buffer;
     r.drawParticles(particles.data, particles.count);
-  }
-
-  /** Mass percent, for the HUD and the collapse schedule. */
-  get massPercent() {
-    return 100;
   }
 
   blockName(id) {

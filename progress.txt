@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 9/27 passing.
+Progress: 10/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -53,7 +53,13 @@ Progress: 9/27 passing.
   count. Verified: three mines of turf gave {turf:3}, the HUD showed turf 3
   held, a placement took it to 2 in both state and DOM, 0 console errors.
 
-Next: [10/27] place block rules.
+- [10/27] Place from inventory (game.js placeBlock/playerOverlaps, input
+  right click + F): right click and F both place on the aimed face, an empty
+  kind is refused with a "NO SOIL LEFT" toast, and placing adds the block
+  back to the world without restoring any island mass (96% before and
+  after). Verified with real CDP right-click and F events.
+
+Next: [11/27] island mass state.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/

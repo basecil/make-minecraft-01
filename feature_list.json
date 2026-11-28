@@ -98,7 +98,7 @@
       "Placement is refused when the selected kind's count is 0",
       "Island mass does not increase after placing"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "twist",

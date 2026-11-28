@@ -42,6 +42,13 @@ export const WORLD = {
   craterRadius: 2.9,
 };
 
+/**
+ * How much the island can lose before it is spent, in blocks. One mined block
+ * costs exactly one unit, so this doubles as the percentage the HUD shows: at
+ * 100 the island is whole, at 0 it is gone. Placing never adds units back.
+ */
+export const ISLAND_MASS = 100;
+
 export const PLAYER = {
   width: 0.62,
   height: 1.76,
