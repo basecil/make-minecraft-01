@@ -1,34 +1,26 @@
 DWINDLE — build progress
 =========================
 
-Status: initializer session only. No gameplay code written yet.
+Status: coding session running. Working feature_list.json top-down, one
+feature per commit, each verified before its passes flag flips.
 
 Done
-- Kit anchor (`makefun init --license MIT --keypair ...`) in this repo.
-- feature_list.json: 27 checkable features, fundamentals first
-  (foundation -> render/world -> player/interaction -> twist -> goal/fail ->
-  flow/HUD/input/audio/art -> media -> delivery).
-- README.md skeleton (badges, twist, controls, layout, checklist pointer).
-- RUNNING.md: serve, hand-in, kit check, screenshot capture, submission notes.
+- [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/
+  end overlays, inline CSS, data: favicon), main.ts hand-in (Node 22 stdlib,
+  buildDossier with the gate caps), serve.ts static server on 8080,
+  vendor/makefun-game.ts copied byte-identically (sha256 dc671875…).
+  Verified: served from 8080, headless Chromium render, 0 console errors,
+  no http/https/protocol-relative reference in game/.
 
-Decisions
-- Rendering: custom WebGL voxel renderer, no third-party library. Keeps
-  game/ tiny, 100% offline and fully authored (no vendored lines).
-- Screenshot staging via `?shot=title|play|collapse|nearfall&seed=N` +
-  `window.__shotReady`, same idea as the kit starter but staged for the
-  shrinking-island twist.
-- Named functions the outline must show: `shrinkIsland()`, `mineBlock()`,
-  `collapseEdge()`.
+In progress
+- Offline static shell verification.
 
-Open questions for the first builder
-- Collapse cadence: how many collapsed columns per threshold? Tune so the cover
-  screenshot reads as "already shrunk" without the run being unwinnable.
-- Mass vs. total block count: mass = blocks mined, but collapse removes blocks too;
-  keep `islandMass` as a pure mined counter so the HUD never lies.
-- Score formula: favour gem depth reached + blocks left at win; show nothing fancy.
+Decisions so far
+- Rendering: custom WebGL voxel renderer, no third-party library.
+- HUD: mass % is the largest element; inventory centred at the bottom.
+- Palette: dusk/ember sky (#241c46 -> #f0a05a), ember UI accent, cyan gem.
 
-Next session
-- Start at the top of feature_list.json (foundation -> offline shell ->
-  renderer -> island generation), one feature per commit, verify each with the
-  kit check / a real Chrome render before flipping passes.
-- Remaining: 27 passes:false.
+Verification harness (not part of the repo)
+- /tmp/dwindle-verify.mjs: headless Chromium 1255 + SwiftShader, CDP console
+  error/exception capture, waits for window.__shotReady, writes a PNG.
+- `node serve.ts` runs on 127.0.0.1:8080.

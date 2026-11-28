@@ -8,7 +8,7 @@
       "vendor/makefun-game.ts sha256 matches the kit's starter/vendor copy",
       "serve.ts serves game/ on http://localhost:8080"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "foundation",
