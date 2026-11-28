@@ -28,7 +28,7 @@
       "Canvas fills the window and keeps a correct aspect ratio after a resize",
       "A debug scene renders visible geometry with no WebGL errors"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "world",

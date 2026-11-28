@@ -1,27 +1,77 @@
-// DWINDLE boot module.
-// Offline shell stage: paint the dusk sky so the page has a render while the
-// WebGL renderer is built. No external references, no network requests.
+// DWINDLE boot module: creates the renderer and, at this stage, renders a small
+// debug block cluster so the WebGL path can be checked end to end. The world,
+// player and interaction modules replace this scene in the next features.
+
+import { createRenderer } from './renderer.js';
 
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+canvas.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  window.__gameError = 'WebGL context lost';
+});
+const renderer = createRenderer(canvas);
 
-function paintSky() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const width = Math.max(1, Math.floor(canvas.clientWidth * dpr));
-  const height = Math.max(1, Math.floor(canvas.clientHeight * dpr));
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
+const FACES = [
+  { n: [1, 0, 0], q: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]] },
+  { n: [-1, 0, 0], q: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] },
+  { n: [0, 1, 0], q: [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]] },
+  { n: [0, -1, 0], q: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
+  { n: [0, 0, 1], q: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
+  { n: [0, 0, -1], q: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]] },
+];
+
+function cubeMesh(blocks) {
+  const out = [];
+  for (const block of blocks) {
+    const [bx, by, bz, r, g, b] = block;
+    const shade = by > 0 ? 1 : 0.82;
+    for (const face of FACES) {
+      const quad = face.q;
+      const indices = [0, 1, 2, 0, 2, 3];
+      for (const i of indices) {
+        const corner = quad[i];
+        out.push(
+          bx + corner[0], by + corner[1], bz + corner[2],
+          face.n[0], face.n[1], face.n[2],
+          r * shade, g * shade, b * shade, 0,
+        );
+      }
+    }
   }
-  const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, '#241c46');
-  sky.addColorStop(0.45, '#5a2f5e');
-  sky.addColorStop(0.72, '#a84a58');
-  sky.addColorStop(0.88, '#e07a4c');
-  sky.addColorStop(1, '#f0a05a');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, height);
+  return { vertices: new Float32Array(out) };
 }
 
-paintSky();
-window.addEventListener('resize', paintSky);
+const turf = [0.36, 0.62, 0.42];
+const soil = [0.47, 0.34, 0.27];
+const stone = [0.42, 0.42, 0.49];
+const blocks = [];
+for (let x = -2; x <= 2; x++) {
+  for (let z = -2; z <= 2; z++) {
+    const d = Math.hypot(x, z);
+    if (d > 2.3) continue;
+    blocks.push([x, 0, z, ...turf]);
+    if (d < 1.6) blocks.push([x, -1, z, ...soil]);
+    if (d < 0.9) blocks.push([x, -2, z, ...stone]);
+  }
+}
+blocks.push([0, -3, 0, 0.43, 0.92, 1.0]);
+renderer.setMesh(cubeMesh(blocks));
+
+const eye = [0, 2.6, 7.5];
+let time = 0;
+let last = performance.now();
+
+function draw(now) {
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  time += dt;
+  renderer.setCamera(eye, Math.sin(time * 0.25) * 0.35, -0.28);
+  renderer.frame(time);
+  renderer.clear();
+  renderer.drawSky();
+  renderer.drawWorld();
+  renderer.drawHighlight([0, 0, 0], [1.0, 0.6, 0.3]);
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+window.__dwindleRenderer = renderer;
