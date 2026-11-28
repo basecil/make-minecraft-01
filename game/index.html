@@ -242,6 +242,16 @@
       linear-gradient(178deg, #241c46 0%, #4a2a5c 42%, #8a3f58 70%, #d97a4a 100%);
     z-index: 10;
   }
+  /* The title screen is a scrim, not a curtain: the island orbits behind it. */
+  #title {
+    background:
+      radial-gradient(900px 600px at 50% 116%, rgba(240, 160, 90, 0.22), transparent 62%),
+      radial-gradient(700px 500px at 50% 30%, rgba(24, 16, 34, 0.72), rgba(18, 12, 26, 0.34) 55%, rgba(18, 12, 26, 0.72));
+  }
+  #title .card {
+    background: linear-gradient(160deg, rgba(24, 17, 34, 0.74), rgba(16, 11, 24, 0.52));
+    backdrop-filter: blur(3px);
+  }
   .overlay[hidden] { display: none; }
   .overlay.dim { background: rgba(12, 8, 18, 0.78); backdrop-filter: blur(4px); }
 
@@ -420,6 +430,7 @@
       <span><kbd>Mouse</kbd>look</span>
       <span><kbd>Click</kbd>mine</span>
       <span><kbd>RMB / F</kbd>place</span>
+      <span><kbd>1–5</kbd>pick block</span>
       <span><kbd>Space</kbd>jump</span>
       <span><kbd>Esc</kbd>pause</span>
     </div>

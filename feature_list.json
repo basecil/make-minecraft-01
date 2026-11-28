@@ -188,7 +188,7 @@
       "Controls are listed: WASD, mouse, click mine, right click/F place, Space jump",
       "Play button starts a run and hides the title screen"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "hud",

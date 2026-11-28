@@ -3,7 +3,7 @@ DWINDLE — build progress
 
 Status: coding session running. Working feature_list.json top-down, one
 feature per commit, each verified before its passes flag flips.
-Progress: 19/27 passing.
+Progress: 20/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
   blocks, wireframe highlight, point particles. Verified with a debug block
@@ -116,7 +116,14 @@ Progress: 19/27 passing.
   three restarts dealt three different seeds. Every blocked phase offered a
   visible button. 0 console errors.
 
-Next: [19/27] title screen.
+- [19/27] Title screen (index.html title scrim + controls, main.js Play wiring):
+  DWINDLE, the shrinking-island premise, the heart-gem goal, the full controls
+  row (WASD / mouse / click mine / RMB-F place / 1-5 pick / Space / Esc) and a
+  real Play button over a slowly orbiting island. Verified in the browser:
+  the screen covers 1280x720, Play hides it, the run enters play and the HUD
+  rises at 100%, 0 console errors, 0 external requests. check-title.mjs.
+
+Next: [20/27] HUD.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/
