@@ -60,7 +60,15 @@ const server = createServer((request, response) => {
     'content-length': size,
     'cache-control': 'no-store',
   });
-  createReadStream(file).pipe(response);
+  // HEAD probes get the same headers with no body; a browser asking whether a
+  // module exists should not pay for the file.
+  if (request.method === 'HEAD') {
+    response.end();
+    return;
+  }
+  const stream = createReadStream(file);
+  stream.on('error', () => response.destroy());
+  stream.pipe(response);
 });
 
 server.listen(port, '127.0.0.1', () => {

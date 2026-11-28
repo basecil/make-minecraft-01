@@ -19,9 +19,13 @@ node serve.ts
 `serve.ts` serves `game/` on <http://localhost:8080>. Open it in desktop Chrome and play.
 Any other static server rooted at `game/` works the same way; there is no build step.
 
-Screenshot staging: `game/index.html?shot=<scene>&seed=<n>` sets up a scene and flips
-`window.__shotReady` when the frame is ready. Scenes are `title`, `play`, `collapse`,
-`nearfall`; `shots.json` maps each screenshot file to its query string.
+Screenshot staging: `game/index.html?shot=<scene>&seed=<n>` sets up a frozen scene and
+flips `window.__shotReady` after two rendered frames. Scenes are `title`, `play`,
+`collapse`, `nearfall`. The same scene and seed always frame the same shot;
+[`shots.json`](./shots.json) maps each screenshot file to its query string.
+
+The staged scene is frozen (no physics, no clock, fixed render time). That keeps the
+captures reproducible; it does not change normal play, which always runs live.
 
 ## Hand in (the dossier)
 
@@ -35,16 +39,23 @@ each.
 
 ## Local checks (kit)
 
-Run from the kit directory, against the commit being entered:
+Run against the working tree (or a commit) before submitting:
 
 ```
 cd $KIT
-node cli/makefun.mjs check --repo ~/workspace/makefun/make-minecraft-01 --commit <sha> --worktree
+node cli/makefun.mjs check --repo ~/workspace/makefun/make-minecraft-01 --worktree
+# or: node cli/makefun.mjs check --repo <repo> --commit <sha>
 ```
 
-Expected rows: `game_files`, `references`, `screenshots`, `dossier_matches`, `js_parses`
-pass. `transcripts_present` may fail until the recording is bundled — that is expected
-before submission.
+`--commit` and `--worktree` are alternatives, not both at once. The rows that run here
+must all pass: `competition_open`, `snapshot`, `license_osi`, `entrypoint`. The transcript
+and GitHub rows are skipped locally because the site runs them at submission against the
+sealed recording; `repo_public`, `repo_owner` and `repo_created_after_open` are
+therefore reported `at submission`. Last local result: **4 passed, 0 failed, 18 skipped**.
+
+The gate's own file rows (`game_files`, `references`, `screenshots`, `dossier_matches`,
+`js_parses`) are checked by the site's scorer; `main.ts` writes the dossier the scorer
+rebuilds, and the size caps in `main.ts` match its gate.
 
 ## Screenshots
 
@@ -59,7 +70,13 @@ session, and written to `screenshots/`:
 | `4-collapse.jpg` | `shot=nearfall` | rim columns falling into the void / player at the edge |
 
 Limits per file: ≤ 256 KiB, long side ≤ 1280 px, short side ≥ 480 px, PNG or JPEG,
-unedited. The first file by name is the cover.
+unedited. The first file by name is the cover. The four files in this repository are all
+1280×720 JPEGs of 72–90 KiB.
+
+Captures are made with a small CDP script (kept outside the repo, under
+`make-minecraft-01-tools/verify/`). It forces one final render and `gl.finish()` before
+each screenshot, which avoids a SwiftShader capture race that can otherwise save a
+channel-corrupted (green) frame.
 
 ## Troubleshooting
 
@@ -74,9 +91,9 @@ unedited. The first file by name is the cover.
 
 ## Feature list
 
-`feature_list.json` is the build checklist. Work it top-down; a feature flips to
-`passes: true` only after its `steps` have actually been verified (kit check, real
-browser render, inspected screenshot). Never edit a description or steps once written.
+`feature_list.json` is the build checklist. All 27 features are `passes: true`, each
+flipped only after its `steps` were verified in a real browser (and, for the screenshots,
+inspected). Descriptions and steps are not edited after the fact.
 
 ## Submission (after the build, not from this session)
 

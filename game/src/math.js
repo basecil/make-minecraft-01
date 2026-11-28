@@ -1,6 +1,7 @@
 // Small column-major 4x4 matrix helpers (WebGL convention) and a few scalar
 // helpers, kept in one place so the renderer and camera agree on handedness.
 
+/** Right-handed perspective projection, written into `out` column-major. */
 export function perspective(out, fovY, aspect, near, far) {
   const f = 1 / Math.tan(fovY / 2);
   const nf = 1 / (near - far);
@@ -11,6 +12,7 @@ export function perspective(out, fovY, aspect, near, far) {
   return out;
 }
 
+/** out = a * b (column-major, so a is applied after b to a column vector). */
 export function multiply(out, a, b) {
   for (let col = 0; col < 4; col++) {
     const b0 = b[col * 4], b1 = b[col * 4 + 1], b2 = b[col * 4 + 2], b3 = b[col * 4 + 3];
@@ -21,6 +23,7 @@ export function multiply(out, a, b) {
   return out;
 }
 
+/** View matrix for an eye at `eye` looking along yaw/pitch; world is Y-up. */
 export function viewMatrix(out, eye, yaw, pitch) {
   // The camera looks along forward; the world is Y-up.
   const cp = Math.cos(pitch), sp = Math.sin(pitch);

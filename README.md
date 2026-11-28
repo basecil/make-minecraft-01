@@ -11,8 +11,9 @@ but each block you break costs the island a block of its own mass. The rim colla
 the island thins, and if the mass runs out or the ground leaves your feet, the void takes
 the run. Mine surgically, not greedily.
 
-> **Status:** skeleton. The game is being built feature by feature from
-> [`feature_list.json`](./feature_list.json). Nothing below the fold is final yet.
+> **Status:** built and verified. All 27 items in [`feature_list.json`](./feature_list.json)
+> pass, each checked in a real browser. The game is plain static files: no build step,
+> no network requests, no third-party engine.
 
 ## Twist
 
@@ -40,13 +41,29 @@ Mining is normally the safe verb in a voxel sandbox. Here it is the risk:
 See [`RUNNING.md`](./RUNNING.md) for the exact commands: serving `game/`, running the
 hand-in program, the kit's local check, and how the screenshots are captured.
 
+## What is in the build
+
+- A seeded 28×28 floating island with turf, soil, stone, an ember/basalt core band
+  and a funnel that opens on the heart-gem, buried seven layers under the throat.
+- A custom WebGL2 renderer: hidden-face voxel meshing, dusk sky gradient and sun,
+  warm fog, aim outline, break chips and tumbling rim cubes. No rendering library.
+- First-person movement with gravity, jump and AABB voxel collision, plus mine,
+  place, inventory slots, mass HUD, depth-to-gem readout and score.
+- The twist in full: one permanent mass unit per mined block, ten rim-collapse
+  thresholds, win by taking the gem, lose by falling or by consuming the island.
+- Title, pause, win and both fail screens, every one with a way forward.
+- Procedural WebAudio cues for mine, place, collapse, gem, win and fail.
+- `?shot=title|play|collapse|nearfall&seed=N` stages a frozen, repeatable frame
+  for the screenshots in [`screenshots/`](./screenshots).
+
 ## Layout
 
 ```
 game/            static game, no build step, 100% offline
   index.html     page shell, loads the ES modules
   src/           world, renderer, player, interaction, HUD, audio, screenshots
-screenshots/     3-4 real browser captures (first by name = cover)
+screenshots/     4 real browser captures (first by name = cover)
+shots.json       which staged scene produced each screenshot
 main.ts          hand-in program: copies game/ + screenshots/, writes dossier.json
 serve.ts         static server for local play
 vendor/          makefun-game.ts (kit copy, unchanged)
@@ -61,5 +78,11 @@ and mine/place through `shrinkIsland()` / `collapseEdge()`, the heart-gem goal, 
 restart, title screen, HUD, controls, sound and screenshots. A feature flips to
 `passes: true` only after the verification in its `steps`.
 
-<!-- TODO(builder): replace this section with a short "what's in the build" summary
-     once the core loop plays; add a GIF-free still if useful and keep the badges. -->
+## Repository notes
+
+- Homepage for the GitHub repo: <https://make.fun/c/make-minecraft-01> (the bounty page).
+- Topic: `makefun`.
+- The build is MIT licensed and original: its own name, palette, world, code,
+  sounds and screenshots. It copies no Minecraft assets or names.
+- Build-step free and network-free: everything the page loads lives under `game/`
+  or is a `data:` URI.

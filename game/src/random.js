@@ -13,7 +13,11 @@ export function mulberry32(seed) {
   };
 }
 
-/** Integer hash of two coordinates and a seed, in [0, 1). */
+/**
+ * Integer hash of two coordinates and a seed, in [0, 1). Uses only Math.imul
+ * and shifts, so it gives the same bits in every browser and the seeded island
+ * hashes match between the game and the verification harness.
+ */
 export function hash2(seed, x, z) {
   let h = (seed ^ Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263)) >>> 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
@@ -51,7 +55,7 @@ export function fbm2(seed, x, z, octaves = 3) {
   return sum / total;
 }
 
-/** A helper object wrapping a seed: range, integer and pick. */
+/** A helper object wrapping one mulberry32 stream: range, integer and pick. */
 export function createRng(seed) {
   const next = mulberry32(seed >>> 0);
   return {

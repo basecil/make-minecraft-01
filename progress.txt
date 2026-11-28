@@ -1,8 +1,8 @@
 DWINDLE — build progress
 =========================
 
-Status: coding session running. Working feature_list.json top-down, one
-feature per commit, each verified before its passes flag flips.
+Status: build complete. All 27 features pass, each verified in a real browser
+before its flag flipped, one feature per commit on top of the drand anchor.
 Progress: 27/27 passing.
 - [3/27] WebGL2 voxel renderer bootstrap (game/src/renderer.js + math.js):
   depth-tested perspective camera, dusk sky gradient with sun, lit/fogged
@@ -174,7 +174,15 @@ Progress: 27/27 passing.
   4bb155a4..., byte-identical, 0.38 s and 0.38 s per run (limit 10 s).
   out/ holds only dossier.json, game/index.html and the four screenshots.
 
-Next: [27/27] kit local checks + README.
+- [27/27] Kit checks + docs (README.md, RUNNING.md, serve.ts HEAD support):
+  the kit's pre-submit check reports 4 passed, 0 failed, 18 skipped (the
+  skips are transcript/GitHub rows the site runs at submission). game/ is 16
+  entries / 101 KiB with 0 symlinks, index.html 14 KiB, 4 screenshots, no
+  http(s) or protocol-relative reference anywhere in game/. README has the
+  three badges, the final build summary, homepage = the bounty URL and topic
+  makefun; RUNNING matches the real check rows and screenshot recipe.
+
+Build complete: 27/27 features passing.
 
 Done
 - [1/27] Repository skeleton: game/index.html page shell (full HUD/title/pause/
